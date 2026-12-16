@@ -45,18 +45,18 @@ class StyleRequest(BaseModel):
 
 
 class MicroAdjustment(BaseModel):
-    action_verb: str = Field(..., description="A singular commanding action verb.")
-    tweak: str = Field(..., description="The precise physical adjustment to make right now.")
-    rationale: str = Field(..., description="The psychological or structural 'why'.")
+    action_verb: str = Field(..., description="One plain action verb, e.g., 'Tuck', 'Roll', 'Put on'.")
+    tweak: str = Field(..., description="Exactly what to do with the clothes right now.")
+    rationale: str = Field(..., description="One simple reason the change looks good.")
 
 
 class VibeMeter(BaseModel):
-    silhouette: str = Field(..., description="A 1-to-2 word aesthetic descriptor.")
-    confidence_rating: str = Field(..., description="A punchy energy-status phrase.")
+    silhouette: str = Field(..., description="Two or three plain words summing up the look.")
+    confidence_rating: str = Field(..., description="One short plain sentence about how they should feel.")
 
 
 class StyleResponse(BaseModel):
-    hype_check: str = Field(..., description="Warm validating paragraph with two micro-wins.")
+    hype_check: str = Field(..., description="Short warm paragraph naming two real things that look good.")
     micro_adjustments: List[MicroAdjustment] = Field(
         ...,
         min_length=2,

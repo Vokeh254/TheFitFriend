@@ -45,30 +45,82 @@ def valid_payload(n_adjustments=3):
             }
             for i in range(n_adjustments)
         ],
-        "vibe_meter": {"silhouette": "Sharp & Corporate", "confidence_rating": "100% Ready to Crush It"},
+        "vibe_meter": {"silhouette": "Smart and relaxed", "confidence_rating": "You look great — go enjoy it."},
     }
 
 
 # --- prompt-layer guarantees -------------------------------------------------
 
+# --- plain-language guarantees -----------------------------------------------
+
+BANNED_TERMS = [
+    "micro-win",
+    "micro win",
+    "silhouette",
+    "reads as",
+    "read as",
+    "intentional accent",
+    "anchors the layers",
+    "color blocking",
+    "monochromatic",
+    "main character energy",
+    "curated",
+    "sartorial",
+]
+
+
 def test_system_prompt_encodes_guardrails():
     from app.prompts import SYSTEM_PROMPT
 
     for phrase in (
-        "Companion Stylist",
-        "stunning blueprint",
-        "under 60 seconds",
-        "exactly 2 to 3",
-        "finishing flourishes",
+        "plain, everyday English",
+        "under a minute",
+        "Do NOT use these words",
+        "2 or 3 items",
+        "finishing touches",
     ):
         assert phrase in SYSTEM_PROMPT
+
+
+def test_system_prompt_states_every_banned_term():
+    from app.prompts import BANNED_USER_FACING_TERMS
+
+    assert "silhouette" in BANNED_USER_FACING_TERMS
+    assert "micro-win" in BANNED_USER_FACING_TERMS
+    assert "anchors the layers" in BANNED_USER_FACING_TERMS
+
+
+def test_flourishes_are_plain_and_actionable():
+    from app.prompts import FINISHING_FLOURISHES
+
+    for flourish in FINISHING_FLOURISHES:
+        blob = " ".join(flourish.values()).lower()
+        for banned in BANNED_TERMS:
+            assert banned not in blob
+
+
+def test_mock_output_avoids_banned_terms():
+    from app.prompts import SYSTEM_PROMPT
+
+    engine = StylistEngine(settings=Settings(engine_mode="mock"), provider=MockVisionProvider())
+    response = engine.analyze(FAKE_IMAGE, "image/jpeg", CONTEXT)
+    # Check user-facing text values only; JSON key names are part of the
+    # published schema contract and are allowed to keep their spelling.
+    texts = [response.hype_check, response.vibe_meter.silhouette, response.vibe_meter.confidence_rating]
+    texts += [f"{a.action_verb} {a.tweak} {a.rationale}" for a in response.micro_adjustments]
+    blob = " ".join(texts).lower()
+    for banned in BANNED_TERMS:
+        assert banned not in blob
+    # Prompt itself bans the terms for the live model.
+    for banned in ("silhouette", "micro-win"):
+        assert banned in SYSTEM_PROMPT
 
 
 # --- JSON extraction ----------------------------------------------------------
 
 def test_extract_json_handles_fences_and_chatter():
     raw = "Sure thing! ```json\n" + json.dumps(valid_payload()) + "\n``` Hope that helps!"
-    assert extract_json_object(raw)["vibe_meter"]["silhouette"] == "Sharp & Corporate"
+    assert extract_json_object(raw)["vibe_meter"]["silhouette"] == "Smart and relaxed"
 
 
 def test_extract_json_handles_bare_object():
@@ -93,7 +145,7 @@ def test_short_adjustment_list_is_padded_with_flourishes():
     response = engine.analyze(FAKE_IMAGE, "image/jpeg", CONTEXT)
     assert len(response.micro_adjustments) == 2
     # The padded item must be a genuine flourish, not a manufactured critique.
-    assert response.micro_adjustments[1].action_verb in {"Spritz", "Add", "Stand"}
+    assert response.micro_adjustments[1].action_verb in {"Spray", "Put on", "Stand"}
 
 
 def test_retry_then_success_on_transient_garbage():

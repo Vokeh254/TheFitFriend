@@ -76,33 +76,31 @@ class MockVisionProvider:
     def generate_style_payload(self, image_b64: str, image_mime: str, context: str) -> str:
         payload = {
             "hype_check": (
-                "The lighting in that shot is beautifully cozy, but even through it "
-                "the intention in this outfit reads loud and clear. The texture pairing "
-                "between your layers is a genuine micro-win, and the way your hem falls "
-                "right now gives the whole silhouette an easy, deliberate finish. For "
-                f"{context}, this is exactly the energy you want walking through the "
-                "door — go own the room."
+                "The photo is a bit dark, but I can see plenty. Your top and "
+                "jacket sit nicely together, and your shoes look clean. For "
+                f"{context}, this outfit fits the moment well. Go have a good "
+                "time."
             ),
             "micro_adjustments": [
                 {
                     "action_verb": "Tuck",
-                    "tweak": "Do a half-tuck on your front-left layer, letting the right side hang free.",
-                    "rationale": "The asymmetry draws the eye vertically and instantly makes the outfit read as styled rather than thrown on.",
+                    "tweak": "Tuck the front of your shirt into your waistband and leave the back out.",
+                    "rationale": "It makes the shirt sit closer to your body, so the outfit looks tidy.",
                 },
                 {
                     "action_verb": "Roll",
-                    "tweak": "Give your sleeves one deliberate two-finger cuff.",
-                    "rationale": "A crisp cuff exposes the wrist line and signals that every detail here was a choice.",
+                    "tweak": "Fold each sleeve up twice so it stops just below your elbow.",
+                    "rationale": "Showing your wrists makes the sleeves look neat and lets your watch show.",
                 },
                 {
-                    "action_verb": "Add",
-                    "tweak": "Slide on the watch or bracelet already sitting on your dresser.",
-                    "rationale": "One intentional accent at the wrist anchors the layers above and below it.",
+                    "action_verb": "Put on",
+                    "tweak": "Wear the watch or bracelet that is on your dresser.",
+                    "rationale": "One small item on the wrist gives the outfit a clear detail to notice.",
                 },
             ],
             "vibe_meter": {
-                "silhouette": "Effortlessly Put-Together",
-                "confidence_rating": "100% Ready to Crush It",
+                "silhouette": "Smart and relaxed",
+                "confidence_rating": "You look great — go enjoy it.",
             },
         }
         return json.dumps(payload)

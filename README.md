@@ -21,21 +21,45 @@ Then open:
 - Web UI: http://127.0.0.1:8000/
 - Interactive API docs: http://127.0.0.1:8000/docs
 
+## Designstart
+
+```bash
+git clone https://github.com/Vokeh254/TheFitFriend.git
+cd TheFitFriend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # optional; fill in OPENAI_API_KEY for live photo analysis
+uvicorn app.main:app --reload
+```
+
+Then open:
+
+- Web UI: http://127.0.0.1:8000/
+- Interactive API docs: http://127.0.0.1:8000/docs
+
 ## Design
 
 ```
 app/
   prompts.py   Behavioral contract + JSON output contract as a system prompt,
                plus canonical "finishing flourishes" used to pad short lists.
-  schemas.py   Pydantic models enforcing the request/response contract,
-               including the 2-to-3 micro_adjustments rule.
-  llm.py       Provider layer: OpenAI-compatible vision call, plus a
-               deterministic mock provider so the service runs keyless.
-  engine.py    Orchestration: provider resolution, defensive JSON extraction
-               (code fences, stray chatter), schema validation, contractual
-               repair (trim >3 adjustments, pad <2 with real flourishes),
-               and one retry pass before surfacing a 502.
-  config.py    Environment-driven settings (pydantic-settings, .env aware).
+- **Positivity framing lives in the prompt layer** (`app/prompts.py`): the
+  model is told to point out real things that look good, never use negative
+  words like "bad" or "mismatched", and only suggest changes that take under
+  a minute and cost nothing.
+- **Plain-language contract**: the prompt layer bans fashion jargon and
+  marketing speak ("silhouette", "micro-win", "reads as", "intentional
+  accent", "anchors the layers", "curated", ...) in everything the user
+  sees. Tweaks describe a physical action with everyday verbs; rationales
+  give one simple reason the change looks good. Tests enforce this on the
+  canned demo response and the built-in finishing touches.
+- **The schema is enforced twice**: once by the system prompt, once by
+  Pydantic (`StyleResponse`), so a misbehaving model cannot leak malformed
+  or off-contract JSON to clients.
+- **No invented problems**: when the model returns fewer than two
+  adjustments, the engine pads the list with simple finishing touches
+  (spray your fragrance, put on your watch, stand up straight) instead of
+  fabricating flaws, exactly as the spec requires.c-settings, .env aware).
   main.py      FastAPI surface.
 tests/         Contract tests for prompts, extraction, engine repair paths,
                and both HTTP endpoints.
@@ -55,31 +79,20 @@ Key behavioral decisions:
 - **Runs offline**: with no `OPENAI_API_KEY` the engine resolves to a mock
   provider that satisfies the full contract, so demos and CI need no network.
 
-## Run
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env      # optional; fill in OPENAI_API_KEY for live calls
-uvicorn app.main:app --reload
-```
-
-Interactive docs: http://127.0.0.1:8000/docs
-
 ## API
 
 ### `GET /health`
 
 Returns engine mode and whether a live provider is wired up.
-
-### `POST /v1/style`
-
 ```json
 {
-  "image_base64": "<base64 outfit photo>",
-  "image_mime": "image/jpeg",
-  "context": "High-stakes corporate presentation"
+  "hype_check": "...",
+  "micro_adjustments": [
+    {"action_verb": "Tuck", "tweak": "...", "rationale": "..."}
+  ],
+  "vibe_meter": {"silhouette": "Smart and relaxed", "confidence_rating": "You look great — go enjoy it."}
 }
+```
 ```
 
 Response (always exactly this shape):
