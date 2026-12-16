@@ -5,6 +5,22 @@ invincible.** Snap your outfit, say where you're headed, and get a
 hype-forward styling verdict plus 2–3 zero-cost, under-60-second tweaks —
 as clean JSON or a ready-made web UI at `/`.
 
+## Quick start
+
+```bash
+git clone https://github.com/Vokeh254/TheFitFriend.git
+cd TheFitFriend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # optional; fill in OPENAI_API_KEY for live photo analysis
+uvicorn app.main:app --reload
+```
+
+Then open:
+
+- Web UI: http://127.0.0.1:8000/
+- Interactive API docs: http://127.0.0.1:8000/docs
+
 ## Design
 
 ```
