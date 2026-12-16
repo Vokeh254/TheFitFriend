@@ -1,0 +1,19 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local configuration & secrets
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

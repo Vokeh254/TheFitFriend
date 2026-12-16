@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TheFitFriend</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #3b2d52 0%, #14121c 55%, #0d0c12 100%);
+    color: #f3f0fa; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 760px; background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 28px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.45); backdrop-filter: blur(8px);
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .2px; }
+  p.sub { margin: 0 0 20px; color: #b9b2cc; font-size: 14px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .drop {
+    flex: 1 1 240px; border: 1.5px dashed rgba(255,255,255,.22); border-radius: 14px;
+    padding: 20px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover { border-color: #c9b6ff; background: rgba(201,182,255,.06); }
+  .drop img { max-width: 100%; max-height: 320px; border-radius: 10px; margin-top: 10px; }
+  .fields { flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px; }
+  textarea, input[type=text] {
+    width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,.14);
+    background: rgba(0,0,0,.35); color: inherit; padding: 10px 12px; font: inherit; resize: vertical;
+  }
+  button {
+    border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 600; font-size: 15px;
+    background: linear-gradient(120deg, #8e6bff, #d16ba5); color: white; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  .result { margin-top: 22px; display: none; }
+  .hype {
+    background: linear-gradient(120deg, rgba(142,107,255,.16), rgba(209,107,165,.16));
+    border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 16px; line-height: 1.55;
+  }
+  .adjust { margin-top: 10px; border-left: 3px solid #8e6bff; padding: 10px 14px;
+    background: rgba(255,255,255,.04); border-radius: 0 10px 10px 0; }
+  .adjust b { color: #c9b6ff; }
+  .vibe { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill { border-radius: 999px; padding: 8px 16px; background: rgba(201,182,255,.12);
+    border: 1px solid rgba(201,182,255,.3); font-size: 14px; }
+  .error { margin-top: 16px; color: #ffb4c0; display: none; }
+  .footnote { margin-top: 18px; color: #8f88a6; font-size: 12px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>✨ TheFitFriend</h1>
+    <p class="sub">Show me the outfit, tell me where you're headed — I'll handle the confidence boost.</p>
+
+    <div class="row">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+        <div id="dropText">📷 Tap to add your outfit photo</div>
+        <img id="preview" hidden alt="Outfit preview" />
+      </label>
+
+      <div class="fields">
+        <label for="context">Where are you headed?</label>
+        <textarea id="context" rows="3" placeholder="e.g. Nervous about a first blind date&#10;or Rainy Sunday brunch with friends"></textarea>
+        <button id="go">Style me ✨</button>
+      </div>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <section class="result" id="result">
+      <div class="hype" id="hype"></div>
+      <div id="adjustments"></div>
+      <div class="vibe">
+        <span class="pill" id="silhouette"></span>
+        <span class="pill" id="confidence"></span>
+      </div>
+    </section>
+
+    <p class="footnote" id="mode">Checking engine mode…</p>
+  </main>
+
+<script>
+  const fileInput = document.getElementById("file");
+  const drop = document.getElementById("drop");
+  const preview = document.getElementById("preview");
+  const dropText = document.getElementById("dropText");
+  const contextEl = document.getElementById("context");
+  const goBtn = document.getElementById("go");
+  const result = document.getElementById("result");
+  const errorEl = document.getElementById("error");
+
+  drop.addEventListener("dragover", e => { e.preventDefault(); });
+  drop.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.dataTransfer.files.length) fileInput.files = e.dataTransfer.files;
+    fileInput.dispatchEvent(new Event("change"));
+  });
+  fileInput.addEventListener("change", () => {
+    errorEl.style.display = "none";
+    const file = fileInput.files[0];
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    dropText.textContent = "Looking good — ready when you are.";
+  });
+
+  goBtn.addEventListener("click", async () => {
+    errorEl.style.display = "none";
+    result.style.display = "none";
+    const file = fileInput.files[0];
+    const context = contextEl.value.trim();
+    if (!file) { showError("Add a photo of your outfit first — I want to see this look."); return; }
+    if (!context) { showError("Tell me where you're headed so I can match the moment."); return; }
+
+    goBtn.disabled = true;
+    goBtn.textContent = "Reading the look…";
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      form.append("context", context);
+      const res = await fetch("/v1/style/upload", { method: "POST", body: form });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.detail || "The stylist stepped away — try again in a moment.");
+      render(body);
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      goBtn.disabled = false;
+      goBtn.textContent = "Style me ✨";
+    }
+  });
+
+  function render(body) {
+    document.getElementById("hype").textContent = body.hype_check;
+    document.getElementById("adjustments").innerHTML = body.micro_adjustments.map(a =>
+      `<div class="adjust"><b>${a.action_verb}:</b> ${a.tweak}<br/><span style="color:#b9b2cc">${a.rationale}</span></div>`
+    ).join("");
+    document.getElementById("silhouette").textContent = "🪞 " + body.vibe_meter.silhouette;
+    document.getElementById("confidence").textContent = "⚡ " + body.vibe_meter.confidence_rating;
+    result.style.display = "block";
+  }
+
+  function showError(message) { errorEl.textContent = message; errorEl.style.display = "block"; }
+
+  fetch("/health").then(r => r.json()).then(h => {
+    document.getElementById("mode").textContent = h.live_provider
+      ? "Engine mode: live vision model."
+      : "Engine mode: demo (mock stylist). Add OPENAI_API_KEY to .env and restart for real photo analysis.";
+  }).catch(() => { document.getElementById("mode").textContent = ""; });
+</script>
+</body>
+</html>
