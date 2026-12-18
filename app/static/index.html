@@ -1,19 +1,38 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="bright">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TheFitFriend</title>
+<title>TheFitFriend: Analyse My Outfit</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 24px;
-    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  [data-theme="bright"] {
+    --bg:         #3b1f6e;
+    --surface-1:  #4a2882;
+    --surface-2:  #5a3195;
+    --border:     rgba(255,255,255,.12);
+    --border-mid: rgba(255,255,255,.22);
+    --border-hi:  rgba(255,255,255,.45);
+    --text:       #ffffff;
+    --text-muted: rgba(255,255,255,.65);
+    --text-dim:   rgba(255,255,255,.38);
+    --btn-bg:     #ffffff;
+    --btn-text:   #3b1f6e;
+    --spinner-border: rgba(58,31,110,.2);
+    --spinner-top:    #3b1f6e;
+    --error-border: rgba(255,100,120,.4);
+    --error-text:   #ffb0be;
+    color-scheme: dark;
   }
 
   [data-theme="dark"] {
@@ -21,7 +40,7 @@
     --surface-1:  #141414;
     --surface-2:  #1a1a1a;
     --border:     rgba(255,255,255,.08);
-    --border-mid: rgba(255,255,255,.12);
+    --border-mid: rgba(255,255,255,.14);
     --border-hi:  rgba(255,255,255,.25);
     --text:       #ededed;
     --text-muted: #888;
@@ -38,10 +57,10 @@
   [data-theme="light"] {
     --bg:         #f5f5f5;
     --surface-1:  #ffffff;
-    --surface-2:  #f0f0f0;
+    --surface-2:  #efefef;
     --border:     rgba(0,0,0,.08);
-    --border-mid: rgba(0,0,0,.12);
-    --border-hi:  rgba(0,0,0,.25);
+    --border-mid: rgba(0,0,0,.16);
+    --border-hi:  rgba(0,0,0,.28);
     --text:       #111;
     --text-muted: #666;
     --text-dim:   #aaa;
@@ -63,42 +82,160 @@
     font-family: var(--font);
     font-size: 15px;
     line-height: 1.6;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 16px 64px;
     overflow-x: hidden;
     transition: background .2s, color .2s;
-  }
-
-  /* Header */
-  header {
-    width: 100%;
-    max-width: 900px;
-    padding: 44px 0 36px;
     display: flex;
     flex-direction: column;
   }
 
-  .header-top {
+  /* Nav — identical to landing */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
+    padding: 0 40px;
+    height: 64px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    transition: background .2s, border-color .2s;
+  }
+
+  .nav-logo {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: -.3px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color .15s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
     gap: 16px;
   }
 
-  header h1 {
-    font-size: 28px;
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .toggle-label { font-size: 12px; color: var(--text-dim); user-select: none; margin-right: 4px; }
+
+  .theme-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-mid);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    white-space: nowrap;
+  }
+
+  .theme-btn.active {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-color: var(--btn-bg);
+  }
+
+  .theme-btn:not(.active):hover {
+    color: var(--text);
+    border-color: var(--border-mid);
+  }
+
+  .nav-back {
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border-mid);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color .15s, color .15s;
+    display: inline-block;
+  }
+
+  .nav-back:hover { border-color: var(--text); color: var(--text); }
+
+  @media (max-width: 700px) {
+    .nav-links { display: none; }
+    nav { padding: 0 20px; }
+  }
+
+  /* Page body below nav */
+  .page-wrap {
+    margin-top: 64px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 40px 80px;
+  }
+
+  @media (max-width: 700px) { .page-wrap { padding: 0 20px 64px; } }
+
+  /* Page header */
+  .page-header {
+    width: 100%;
+    max-width: 1100px;
+    padding: 56px 0 40px;
+  }
+
+  .page-eyebrow {
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: -.4px;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .page-title {
+    font-size: clamp(32px, 4.5vw, 52px);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1.0;
     color: var(--text);
   }
 
-  .tagline {
-    margin-top: 6px;
+  .page-title em {
+    font-style: italic;
+    font-weight: 300;
+  }
+
+  .page-sub {
+    margin-top: 10px;
+    font-size: 15px;
     color: var(--text-muted);
-    font-size: 14px;
     max-width: 460px;
+    line-height: 1.65;
   }
 
   .mode-badge {
@@ -113,73 +250,22 @@
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-dim);
-    align-self: flex-start;
   }
 
   .mode-badge.live { color: #3dbd7a; border-color: rgba(61,189,122,.3); }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 
-  /* Theme toggle */
-  .theme-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-    margin-top: 4px;
-  }
-
-  .toggle-label {
-    font-size: 12px;
-    color: var(--text-dim);
-    user-select: none;
-  }
-
-  .toggle-track {
-    position: relative;
-    width: 40px;
-    height: 22px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-mid);
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background .2s, border-color .2s;
-    flex-shrink: 0;
-  }
-
-  .toggle-track.on {
-    background: var(--surface-2);
-    border-color: var(--border-hi);
-  }
-
-  .toggle-thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--text-dim);
-    transition: transform .2s, background .2s;
-  }
-
-  .toggle-track.on .toggle-thumb {
-    transform: translateX(18px);
-    background: var(--text);
-  }
-
-  /* Layout */
+  /* Input grid */
   main {
     width: 100%;
-    max-width: 900px;
+    max-width: 1100px;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
     align-items: start;
   }
 
-  @media (max-width: 680px) {
-    main { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 680px) { main { grid-template-columns: 1fr; } }
 
   /* Card */
   .card {
@@ -208,7 +294,7 @@
     margin: 18px;
     border: 1.5px dashed var(--border-mid);
     border-radius: var(--radius-md);
-    min-height: 260px;
+    min-height: 280px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -255,23 +341,17 @@
     color: var(--text);
   }
 
-  .drop-hint {
-    font-size: 12px;
-    color: var(--text-dim);
-  }
+  .drop-hint { font-size: 12px; color: var(--text-dim); }
 
-  .preview-wrap {
-    display: none;
-    width: 100%;
-    position: relative;
-  }
+  .preview-wrap { display: none; width: 100%; position: relative; }
 
   .preview-wrap img {
     width: 100%;
     border-radius: var(--radius-sm);
     display: block;
-    max-height: 320px;
+    max-height: 340px;
     object-fit: cover;
+    object-position: center top;
   }
 
   .preview-clear {
@@ -323,7 +403,7 @@
     font-size: 14px;
     line-height: 1.6;
     resize: none;
-    min-height: 112px;
+    min-height: 120px;
     transition: border-color .15s, background .2s, color .2s;
     outline: none;
   }
@@ -331,7 +411,6 @@
   textarea:focus { border-color: var(--border-hi); }
   textarea::placeholder { color: var(--text-dim); }
 
-  /* Chips */
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 
   .chip {
@@ -347,12 +426,8 @@
     white-space: nowrap;
   }
 
-  .chip:hover {
-    border-color: var(--border-hi);
-    color: var(--text);
-  }
+  .chip:hover { border-color: var(--border-hi); color: var(--text); }
 
-  /* Button */
   .btn-wrap { padding: 0 18px 20px; }
 
   .btn-submit {
@@ -387,7 +462,6 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Error */
   .error-bar {
     display: none;
     border: 1px solid var(--error-border);
@@ -405,6 +479,7 @@
     flex-direction: column;
     gap: 16px;
     animation: fadeUp .35s ease both;
+    margin-top: 4px;
   }
 
   @keyframes fadeUp {
@@ -517,132 +592,164 @@
     color: var(--text);
   }
 
-  /* Footer */
+  /* Footer — identical to landing */
   footer {
-    margin-top: 52px;
-    color: var(--text-dim);
-    font-size: 12px;
+    border-top: 1px solid var(--border);
+    padding: 32px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: auto;
+  }
+
+  .footer-group {
     display: flex;
     align-items: center;
     gap: 10px;
+    color: var(--text-dim);
+    font-size: 12px;
   }
 
   .footer-sep {
-    width: 3px;
-    height: 3px;
+    width: 3px; height: 3px;
     border-radius: 50%;
     background: var(--text-dim);
     flex-shrink: 0;
   }
+
+  @media (max-width: 700px) { footer { padding: 24px 20px; } }
 </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-top">
-      <h1>TheFitFriend</h1>
-      <div class="theme-toggle" id="themeToggle" role="button" tabindex="0" aria-label="Toggle theme">
-        <span class="toggle-label" id="toggleLabel">Light</span>
-        <div class="toggle-track" id="toggleTrack">
-          <div class="toggle-thumb"></div>
+  <!-- Nav -->
+  <nav>
+    <a class="nav-logo" href="/landing">TheFitFriend</a>
+    <ul class="nav-links">
+      <li><a href="/landing#how">How it works</a></li>
+      <li><a href="/landing#what-works">What works</a></li>
+      <li><a href="/landing#looks">Looks</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="theme-toggle" aria-label="Choose theme">
+        <span class="toggle-label">Theme</span>
+        <button class="theme-btn" data-theme-btn="bright">Bright</button>
+        <button class="theme-btn" data-theme-btn="light">Light</button>
+        <button class="theme-btn" data-theme-btn="dark">Dark</button>
+      </div>
+      <a class="nav-back" href="/landing">Back to home</a>
+    </div>
+  </nav>
+
+  <div class="page-wrap">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <p class="page-eyebrow">Outfit analyser</p>
+      <h1 class="page-title">What's the read<br>on your fit?</h1>
+      <p class="page-sub">Drop a photo of your outfit and tell me where you are headed. I will give you an honest read and a few quick fixes before you walk out.</p>
+      <div class="mode-badge" id="modeBadge">
+        <span class="dot"></span>
+        <span id="modeText">Checking engine</span>
+      </div>
+    </div>
+
+    <!-- Input cards -->
+    <main>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Your outfit</h2>
         </div>
-      </div>
-    </div>
-    <p class="tagline">Drop a photo of your outfit, tell me where you're headed, and I'll make sure you walk out feeling like yourself.</p>
-    <div class="mode-badge" id="modeBadge">
-      <span class="dot"></span>
-      <span id="modeText">Checking engine</span>
-    </div>
-  </header>
-
-  <main>
-
-    <div class="card">
-      <div class="card-header">
-        <h2>Your outfit</h2>
-      </div>
-
-      <label class="drop-zone" id="dropZone">
-        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
-        <div id="dropPlaceholder">
-          <div class="upload-icon">
-            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <label class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
+          <div id="dropPlaceholder">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="drop-label">Upload your photo</div>
+            <div class="drop-hint">Click or drag and drop. jpeg, png, webp</div>
           </div>
-          <div class="drop-label">Upload your photo</div>
-          <div class="drop-hint">Click or drag and drop — jpeg, png, webp</div>
-        </div>
-        <div class="preview-wrap" id="previewWrap">
-          <img id="previewImg" alt="Outfit preview" />
-          <button class="preview-clear" id="clearBtn" type="button" title="Remove">&#x2715;</button>
-        </div>
-      </label>
-
-      <p class="photo-status" id="photoStatus">Photo added</p>
-      <div class="error-bar" id="errorBar"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <h2>Where you're headed</h2>
+          <div class="preview-wrap" id="previewWrap">
+            <img id="previewImg" alt="Outfit preview" />
+            <button class="preview-clear" id="clearBtn" type="button" title="Remove">&#x2715;</button>
+          </div>
+        </label>
+        <p class="photo-status" id="photoStatus">Photo added</p>
+        <div class="error-bar" id="errorBar"></div>
       </div>
 
-      <div class="context-body">
-        <div>
-          <label class="input-label" for="contextInput">Describe it in your own words</label>
-          <textarea
-            id="contextInput"
-            placeholder="First date at a wine bar&#10;Work presentation to new clients&#10;Casual Sunday brunch with friends"
-          ></textarea>
+      <div class="card">
+        <div class="card-header">
+          <h2>Where you are headed</h2>
         </div>
-
-        <div class="chips">
-          <button class="chip" type="button">Date night</button>
-          <button class="chip" type="button">Job interview</button>
-          <button class="chip" type="button">Casual brunch</button>
-          <button class="chip" type="button">Birthday party</button>
-          <button class="chip" type="button">Weekend errand</button>
-          <button class="chip" type="button">Client meeting</button>
+        <div class="context-body">
+          <div>
+            <label class="input-label" for="contextInput">Describe it in your own words</label>
+            <textarea
+              id="contextInput"
+              placeholder="First date at a wine bar&#10;Work presentation to new clients&#10;Casual Sunday brunch with friends"
+            ></textarea>
+          </div>
+          <div class="chips">
+            <button class="chip" type="button">Date night</button>
+            <button class="chip" type="button">Job interview</button>
+            <button class="chip" type="button">Casual brunch</button>
+            <button class="chip" type="button">Birthday party</button>
+            <button class="chip" type="button">Weekend errand</button>
+            <button class="chip" type="button">Client meeting</button>
+          </div>
         </div>
-      </div>
-
-      <div class="btn-wrap">
-        <button class="btn-submit" id="goBtn" type="button">
-          <span class="spinner" id="spinner"></span>
-          <span id="btnLabel">Get my read</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="results-panel" id="results">
-
-      <div class="hype-card">
-        <div class="hype-label">The read</div>
-        <div class="hype-text" id="hypeText"></div>
-      </div>
-
-      <p class="section-label">Quick fixes</p>
-      <div class="adjustments-grid" id="adjustGrid"></div>
-
-      <p class="section-label">The vibe</p>
-      <div class="vibe-row">
-        <div class="vibe-card">
-          <div class="vibe-label">Look</div>
-          <div class="vibe-value" id="vibeSilhouette"></div>
-        </div>
-        <div class="vibe-card">
-          <div class="vibe-label">Confidence</div>
-          <div class="vibe-value" id="vibeConfidence"></div>
+        <div class="btn-wrap">
+          <button class="btn-submit" id="goBtn" type="button">
+            <span class="spinner" id="spinner"></span>
+            <span id="btnLabel">Get my read</span>
+          </button>
         </div>
       </div>
 
-    </div>
+      <!-- Results -->
+      <div class="results-panel" id="results">
 
-  </main>
+        <div class="hype-card">
+          <div class="hype-label">The read</div>
+          <div class="hype-text" id="hypeText"></div>
+        </div>
 
+        <p class="section-label">Quick fixes</p>
+        <div class="adjustments-grid" id="adjustGrid"></div>
+
+        <p class="section-label">The vibe</p>
+        <div class="vibe-row">
+          <div class="vibe-card">
+            <div class="vibe-label">Look</div>
+            <div class="vibe-value" id="vibeSilhouette"></div>
+          </div>
+          <div class="vibe-card">
+            <div class="vibe-label">Confidence</div>
+            <div class="vibe-value" id="vibeConfidence"></div>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
   <footer>
-    <span>TheFitFriend</span>
-    <span class="footer-sep"></span>
-    <span>AI outfit analysis</span>
+    <div class="footer-group">
+      <span>TheFitFriend</span>
+      <span class="footer-sep"></span>
+      <span>AI outfit analysis</span>
+    </div>
+    <div class="footer-group">
+      <span>No account required</span>
+      <span class="footer-sep"></span>
+      <span>Free to use</span>
+    </div>
   </footer>
 
 <script>
@@ -661,31 +768,24 @@
   const results      = document.getElementById("results");
   const modeBadge    = document.getElementById("modeBadge");
   const modeText     = document.getElementById("modeText");
-  const themeToggle  = document.getElementById("themeToggle");
-  const toggleTrack  = document.getElementById("toggleTrack");
-  const toggleLabel  = document.getElementById("toggleLabel");
+  const html         = document.documentElement;
 
-  // Theme
-  const html = document.documentElement;
-  let isDark = true;
+  // 3-way theme
+  const themeBtns = document.querySelectorAll("[data-theme-btn]");
 
-  function applyTheme(dark) {
-    isDark = dark;
-    html.setAttribute("data-theme", dark ? "dark" : "light");
-    toggleLabel.textContent = dark ? "Light" : "Dark";
-    toggleTrack.classList.toggle("on", !dark);
-    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch(e) {}
+  function applyTheme(t) {
+    html.setAttribute("data-theme", t);
+    themeBtns.forEach(b => b.classList.toggle("active", b.dataset.themeBtn === t));
+    try { localStorage.setItem("theme", t); } catch(e) {}
   }
 
   try {
     const saved = localStorage.getItem("theme");
-    applyTheme(saved ? saved === "dark" : true);
-  } catch(e) { applyTheme(true); }
+    applyTheme(["bright","dark","light"].includes(saved) ? saved : "bright");
+  } catch(e) { applyTheme("bright"); }
 
-  themeToggle.addEventListener("click", () => applyTheme(!isDark));
-  themeToggle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyTheme(!isDark); } });
+  themeBtns.forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.themeBtn)));
 
-  // Health check
   fetch("/health").then(r => r.json()).then(h => {
     if (h.live_provider) {
       modeText.textContent = "Live model";
@@ -695,7 +795,6 @@
     }
   }).catch(() => { modeBadge.style.display = "none"; });
 
-  // Chips
   document.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => {
       contextInput.value = chip.textContent.trim();
@@ -703,7 +802,6 @@
     });
   });
 
-  // Drag and drop
   dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragging"); });
   dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
   dropZone.addEventListener("drop", e => {
@@ -733,14 +831,13 @@
     clearError();
   });
 
-  // Submit
   goBtn.addEventListener("click", async () => {
     clearError();
     results.style.display = "none";
     const file = fileInput.files[0];
     const ctx  = contextInput.value.trim();
     if (!file) { showError("Add a photo of your outfit first."); return; }
-    if (!ctx)  { showError("Tell me where you're headed so I can match the moment."); return; }
+    if (!ctx)  { showError("Tell me where you are headed so I can match the moment."); return; }
 
     setLoading(true);
     try {
@@ -760,7 +857,6 @@
 
   function render(data) {
     document.getElementById("hypeText").textContent = data.hype_check;
-
     const grid = document.getElementById("adjustGrid");
     grid.innerHTML = "";
     data.micro_adjustments.forEach((adj, i) => {
@@ -774,10 +870,8 @@
       `;
       grid.appendChild(card);
     });
-
     document.getElementById("vibeSilhouette").textContent = data.vibe_meter.silhouette;
     document.getElementById("vibeConfidence").textContent = data.vibe_meter.confidence_rating;
-
     results.style.display = "flex";
     results.scrollIntoView({ behavior: "smooth", block: "start" });
   }
