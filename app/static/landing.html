@@ -168,13 +168,14 @@
     nav { padding: 0 20px; }
   }
 
-  /* Hero */
+  /* Hero slideshow */
   .hero {
     margin-top: 64px;
     height: calc(100vh - 64px);
     display: grid;
     grid-template-columns: 1fr 1fr;
     overflow: hidden;
+    position: relative;
   }
 
   .hero-left {
@@ -182,6 +183,8 @@
     flex-direction: column;
     justify-content: center;
     padding: 0 60px 0 40px;
+    position: relative;
+    z-index: 2;
   }
 
   .hero-eyebrow {
@@ -287,6 +290,20 @@
     height: 100%;
   }
 
+  /* Slideshow */
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .9s ease;
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   .hero-img-main {
     position: absolute;
     inset: 0;
@@ -295,6 +312,60 @@
     object-fit: cover;
     object-position: center top;
     display: block;
+  }
+
+  /* Slide dots */
+  .slide-dots {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    gap: 7px;
+    z-index: 10;
+  }
+
+  .slide-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.35);
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+    transition: background .2s, transform .2s;
+  }
+
+  .slide-dot.active {
+    background: #fff;
+    transform: scale(1.25);
+  }
+
+  /* Slide arrows */
+  .slide-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,.2);
+    color: #fff;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+
+  .slide-arrow:hover { background: rgba(0,0,0,.6); }
+  .slide-arrow.prev { left: 14px; }
+  .slide-arrow.next { right: 14px; }
+
+  .slide-arrow svg {
+    width: 16px; height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .hero-badge {
@@ -307,6 +378,8 @@
     padding: 14px 18px;
     max-width: 240px;
     backdrop-filter: blur(8px);
+    z-index: 10;
+    transition: opacity .5s ease;
   }
 
   .hero-badge-label {
@@ -754,15 +827,43 @@
     </div>
 
     <div class="hero-right">
-      <img
-        class="hero-img-main"
-        src="https://images.unsplash.com/photo-1524504542391-127872011665?w=1000&auto=format&fit=crop&q=85"
-        alt="Person in a confident outfit"
-      />
+
+      <!-- Slide 1: Street casual -->
+      <div class="slide active" id="slide-0">
+        <img class="hero-img-main" src="/static/street-casual.jpg" alt="Street casual outfit" />
+      </div>
+
+      <!-- Slide 2: Office ready -->
+      <div class="slide" id="slide-1">
+        <img class="hero-img-main" src="/static/office-ready.jpg" alt="Office ready outfit" />
+      </div>
+
+      <!-- Slide 3: Date night -->
+      <div class="slide" id="slide-2">
+        <img class="hero-img-main" src="/static/dinner.avif" alt="Date night outfit" />
+      </div>
+
+      <!-- AI read badge (updates per slide) -->
       <div class="hero-badge">
         <div class="hero-badge-label">AI read</div>
-        <div class="hero-badge-text">Your blazer and trousers sit really well together. Roll the sleeves once and you are set.</div>
+        <div class="hero-badge-text" id="badgeText">Your neutral tones and clean shoes are doing a lot of work here. Roll the sleeves once and you are set.</div>
       </div>
+
+      <!-- Arrows -->
+      <button class="slide-arrow prev" id="slidePrev" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="slide-arrow next" id="slideNext" aria-label="Next">
+        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <!-- Dots -->
+      <div class="slide-dots">
+        <button class="slide-dot active" data-slide="0" aria-label="Slide 1"></button>
+        <button class="slide-dot" data-slide="1" aria-label="Slide 2"></button>
+        <button class="slide-dot" data-slide="2" aria-label="Slide 3"></button>
+      </div>
+
     </div>
   </section>
 
@@ -779,8 +880,8 @@
           <div class="how-card-img-wrap">
             <img
               class="how-card-img"
-              src="https://images.unsplash.com/photo-1617807482294-cc43d29c5ac4?w=700&auto=format&fit=crop&q=78"
-              alt="Person choosing an outfit in front of a mirror"
+              src="https://images.pexels.com/photos/5866045/pexels-photo-5866045.jpeg?auto=compress&cs=tinysrgb&w=700&h=525&fit=crop"
+              alt="Person choosing an outfit"
             />
           </div>
           <div class="how-card-body">
@@ -794,8 +895,8 @@
           <div class="how-card-img-wrap">
             <img
               class="how-card-img"
-              src="https://images.unsplash.com/photo-1617253123627-f7e8ddf6a831?w=700&auto=format&fit=crop&q=78"
-              alt="Person typing on their phone"
+              src="https://images.pexels.com/photos/25285725/pexels-photo-25285725.jpeg?auto=compress&cs=tinysrgb&w=700&h=525&fit=crop"
+              alt="Person walking confidently in a stylish outfit"
             />
           </div>
           <div class="how-card-body">
@@ -809,7 +910,7 @@
           <div class="how-card-img-wrap">
             <img
               class="how-card-img"
-              src="https://images.unsplash.com/photo-1593309404036-8e39088b6071?w=700&auto=format&fit=crop&q=78"
+              src="https://images.pexels.com/photos/5717329/pexels-photo-5717329.jpeg?auto=compress&cs=tinysrgb&w=700&h=525&fit=crop"
               alt="Confident person ready to head out"
             />
           </div>
@@ -1031,7 +1132,7 @@
     <div class="banner-inner">
       <img
         class="banner-bg"
-        src="https://images.unsplash.com/photo-1593309404036-8e39088b6071?w=1400&auto=format&fit=crop&q=72"
+        src="https://images.pexels.com/photos/32693499/pexels-photo-32693499.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop"
         alt=""
         role="presentation"
       />
@@ -1062,6 +1163,7 @@
   </footer>
 
 <script>
+  // Theme
   const html = document.documentElement;
   const btns = document.querySelectorAll("[data-theme-btn]");
 
@@ -1077,6 +1179,42 @@
   } catch(e) { applyTheme("bright"); }
 
   btns.forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.themeBtn)));
+
+  // Live hero slideshow
+  const slides    = document.querySelectorAll(".slide");
+  const dots      = document.querySelectorAll(".slide-dot");
+  const badgeText = document.getElementById("badgeText");
+  const prevBtn   = document.getElementById("slidePrev");
+  const nextBtn   = document.getElementById("slideNext");
+
+  const badges = [
+    "Your neutral tones and clean sneakers are doing a lot of work here. Roll the sleeves once and you are set.",
+    "The blazer and tailored trousers sit really well together. One button undone at the collar keeps it approachable.",
+    "That colour is a strong choice and it is working. Clean shoes and one accessory will finish it perfectly."
+  ];
+
+  let current = 0;
+  let timer;
+
+  function goTo(n) {
+    slides[current].classList.remove("active");
+    dots[current].classList.remove("active");
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add("active");
+    dots[current].classList.add("active");
+    badgeText.textContent = badges[current];
+  }
+
+  function startTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => goTo(current + 1), 5000);
+  }
+
+  prevBtn.addEventListener("click", () => { goTo(current - 1); startTimer(); });
+  nextBtn.addEventListener("click", () => { goTo(current + 1); startTimer(); });
+  dots.forEach(d => d.addEventListener("click", () => { goTo(+d.dataset.slide); startTimer(); }));
+
+  startTimer();
 </script>
 </body>
 </html>
