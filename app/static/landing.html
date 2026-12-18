@@ -314,6 +314,16 @@
     display: block;
   }
 
+  /* Local portrait images: show fully without cropping */
+  .slide.contain-slide {
+    background: var(--surface-2);
+  }
+
+  .slide.contain-slide .hero-img-main {
+    object-fit: contain;
+    object-position: center center;
+  }
+
   /* Slide dots */
   .slide-dots {
     position: absolute;
@@ -535,6 +545,7 @@
   .works-img-wrap {
     position: relative;
     overflow: hidden;
+    min-height: 220px;
   }
 
   .works-img {
@@ -545,6 +556,16 @@
     object-fit: cover;
     object-position: center top;
     display: block;
+  }
+
+  /* Local images: show fully, no crop */
+  .works-img-wrap.contain-img {
+    background: var(--surface-2);
+  }
+
+  .works-img-wrap.contain-img .works-img {
+    object-fit: contain;
+    object-position: center center;
   }
 
   @media (max-width: 600px) {
@@ -655,6 +676,16 @@
     object-fit: cover;
     object-position: center top;
     display: block;
+  }
+
+  /* Local images: show fully, no crop */
+  .look-img-wrap.contain-img {
+    background: var(--surface-2);
+  }
+
+  .look-img-wrap.contain-img .look-img {
+    object-fit: contain;
+    object-position: center center;
   }
 
   .look-body { padding: 14px 16px 18px; }
@@ -829,17 +860,17 @@
     <div class="hero-right">
 
       <!-- Slide 1: Street casual -->
-      <div class="slide active" id="slide-0">
+      <div class="slide contain-slide active" id="slide-0">
         <img class="hero-img-main" src="/static/street-casual.jpg" alt="Street casual outfit" />
       </div>
 
       <!-- Slide 2: Office ready -->
-      <div class="slide" id="slide-1">
+      <div class="slide contain-slide" id="slide-1">
         <img class="hero-img-main" src="/static/office-ready.jpg" alt="Office ready outfit" />
       </div>
 
       <!-- Slide 3: Date night -->
-      <div class="slide" id="slide-2">
+      <div class="slide contain-slide" id="slide-2">
         <img class="hero-img-main" src="/static/dinner.avif" alt="Date night outfit" />
       </div>
 
@@ -936,7 +967,7 @@
 
         <!-- Date night -->
         <div class="works-card">
-          <div class="works-img-wrap">
+          <div class="works-img-wrap contain-img">
             <img
               class="works-img"
               src="/static/dinner.avif"
@@ -969,7 +1000,7 @@
 
         <!-- Job interview -->
         <div class="works-card">
-          <div class="works-img-wrap">
+          <div class="works-img-wrap contain-img">
             <img
               class="works-img"
               src="/static/office-ready.jpg"
@@ -1002,7 +1033,7 @@
 
         <!-- Casual brunch -->
         <div class="works-card">
-          <div class="works-img-wrap">
+          <div class="works-img-wrap contain-img">
             <img
               class="works-img"
               src="/static/street-casual.jpg"
@@ -1035,7 +1066,7 @@
 
         <!-- Client meeting -->
         <div class="works-card">
-          <div class="works-img-wrap">
+          <div class="works-img-wrap contain-img">
             <img
               class="works-img"
               src="/static/client-meeting.jpg"
@@ -1084,7 +1115,7 @@
       <div class="looks-grid">
 
         <div class="look-card">
-          <div class="look-img-wrap">
+          <div class="look-img-wrap contain-img">
             <img class="look-img" src="/static/street-casual.jpg" alt="Street casual outfit" />
           </div>
           <div class="look-body">
@@ -1094,7 +1125,7 @@
         </div>
 
         <div class="look-card">
-          <div class="look-img-wrap">
+          <div class="look-img-wrap contain-img">
             <img class="look-img" src="/static/office-ready.jpg" alt="Office ready outfit" />
           </div>
           <div class="look-body">
@@ -1104,7 +1135,7 @@
         </div>
 
         <div class="look-card">
-          <div class="look-img-wrap">
+          <div class="look-img-wrap contain-img">
             <img class="look-img" src="/static/dinner.avif" alt="Date night outfit" />
           </div>
           <div class="look-body">
@@ -1114,8 +1145,8 @@
         </div>
 
         <div class="look-card">
-          <div class="look-img-wrap">
-            <img class="look-img" src="/static/client-meeting.jpg" alt="Clean minimal outfit" />
+          <div class="look-img-wrap contain-img">
+            <img class="look-img" src="/static/client-meeting.jpg" alt="Client meeting outfit" />
           </div>
           <div class="look-body">
             <div class="look-name">Clean minimal</div>
