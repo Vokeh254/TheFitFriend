@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TheFitFriend — AI Outfit Analysis</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #0c0c0c;
+    --surface-1:  #141414;
+    --surface-2:  #1a1a1a;
+    --border:     rgba(255,255,255,.08);
+    --border-mid: rgba(255,255,255,.14);
+    --text:       #ededed;
+    --text-muted: #888;
+    --text-dim:   #555;
+    --btn-bg:     #ededed;
+    --btn-text:   #0c0c0c;
+    --overlay:    rgba(12,12,12,.55);
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] {
+    --bg:         #f5f5f5;
+    --surface-1:  #ffffff;
+    --surface-2:  #efefef;
+    --border:     rgba(0,0,0,.08);
+    --border-mid: rgba(0,0,0,.14);
+    --text:       #111;
+    --text-muted: #666;
+    --text-dim:   #aaa;
+    --btn-bg:     #111;
+    --btn-text:   #fff;
+    --overlay:    rgba(245,245,245,.5);
+    color-scheme: light;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    transition: background .2s, color .2s;
+  }
+
+  /* ── Nav ─────────────────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 64px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    transition: background .2s, border-color .2s;
+  }
+
+  .nav-logo {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: -.3px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color .15s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+
+  .toggle-label { font-size: 12px; color: var(--text-dim); user-select: none; }
+
+  .toggle-track {
+    position: relative;
+    width: 36px; height: 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-mid);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: transform .2s, background .2s;
+  }
+
+  .toggle-track.on .toggle-thumb { transform: translateX(16px); background: var(--text); }
+
+  .btn-nav {
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 0;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity .2s, background .2s, color .2s;
+  }
+
+  .btn-nav:hover { opacity: .85; }
+
+  @media (max-width: 700px) {
+    .nav-links { display: none; }
+    nav { padding: 0 20px; }
+  }
+
+  /* ── Hero ─────────────────────────────────────────────────────── */
+  .hero {
+    margin-top: 64px;
+    min-height: calc(100vh - 64px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 60px 80px 40px;
+    max-width: 560px;
+    margin-left: auto;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+
+  .hero-title {
+    font-size: clamp(44px, 6vw, 76px);
+    font-weight: 900;
+    line-height: 1.0;
+    letter-spacing: -2px;
+    color: var(--text);
+  }
+
+  .hero-title em {
+    font-style: italic;
+    font-weight: 300;
+    letter-spacing: -1px;
+  }
+
+  .hero-sub {
+    margin-top: 20px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-muted);
+    max-width: 380px;
+  }
+
+  .hero-actions {
+    margin-top: 36px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    padding: 14px 28px;
+    border-radius: 999px;
+    border: 0;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity .2s, transform .15s;
+  }
+
+  .btn-primary:hover { opacity: .86; transform: translateY(-1px); }
+
+  .btn-ghost {
+    padding: 14px 28px;
+    border-radius: 999px;
+    border: 1px solid var(--border-mid);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color .15s, color .15s;
+  }
+
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+  .hero-stat-row {
+    margin-top: 48px;
+    display: flex;
+    gap: 32px;
+  }
+
+  .hero-stat strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -.5px;
+  }
+
+  .hero-stat span {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .hero-right {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-img-main {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.92);
+  }
+
+  .hero-badge {
+    position: absolute;
+    bottom: 32px;
+    left: 28px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-mid);
+    border-radius: 16px;
+    padding: 14px 18px;
+    max-width: 220px;
+  }
+
+  .hero-badge-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .hero-badge-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; min-height: auto; }
+    .hero-left { padding: 60px 24px 40px; margin: 0; max-width: 100%; }
+    .hero-right { height: 420px; }
+  }
+
+  /* ── Section shell ────────────────────────────────────────────── */
+  section { padding: 100px 40px; }
+
+  @media (max-width: 700px) { section { padding: 72px 20px; } }
+
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+
+  .section-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    color: var(--text);
+    max-width: 540px;
+  }
+
+  .section-sub {
+    margin-top: 14px;
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 480px;
+    line-height: 1.65;
+  }
+
+  /* ── How it works ─────────────────────────────────────────────── */
+  .how-grid {
+    margin-top: 64px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  @media (max-width: 860px) {
+    .how-grid { grid-template-columns: 1fr; }
+  }
+
+  .how-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background .2s, border-color .2s;
+  }
+
+  .how-card-img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.88);
+  }
+
+  .how-card-body { padding: 24px 24px 28px; }
+
+  .how-step {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .how-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .how-card-desc {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  /* ── Trending looks ───────────────────────────────────────────── */
+  .looks-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .looks-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 860px) {
+    .looks-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 480px) {
+    .looks-grid { grid-template-columns: 1fr; }
+  }
+
+  .look-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+
+  .look-card:hover { border-color: var(--border-mid); }
+
+  .look-img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.9);
+  }
+
+  .look-body { padding: 14px 16px 18px; }
+
+  .look-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .look-tag {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ── Banner ───────────────────────────────────────────────────── */
+  .banner {
+    padding: 0 40px 100px;
+  }
+
+  @media (max-width: 700px) { .banner { padding: 0 20px 72px; } }
+
+  .banner-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    border-radius: 28px;
+    overflow: hidden;
+    position: relative;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+  }
+
+  .banner-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.55);
+  }
+
+  .banner-content {
+    position: relative;
+    z-index: 1;
+    padding: 56px 56px;
+    max-width: 480px;
+  }
+
+  .banner-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: rgba(255,255,255,.55);
+    margin-bottom: 12px;
+  }
+
+  .banner-title {
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 900;
+    line-height: 1.0;
+    letter-spacing: -1.5px;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  .banner-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,.65);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  .btn-banner {
+    padding: 13px 26px;
+    border-radius: 999px;
+    border: 0;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    background: #fff;
+    color: #0c0c0c;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity .2s;
+  }
+
+  .btn-banner:hover { opacity: .88; }
+
+  /* ── Footer ───────────────────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  .footer-sep {
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+
+  @media (max-width: 700px) { footer { padding: 24px 20px; } }
+</style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav>
+    <a class="nav-logo" href="/landing">TheFitFriend</a>
+    <ul class="nav-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#looks">Looks</a></li>
+      <li><a href="#ready">Get started</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="theme-toggle" id="themeToggle" role="button" tabindex="0" aria-label="Toggle theme">
+        <span class="toggle-label" id="toggleLabel">Light</span>
+        <div class="toggle-track" id="toggleTrack">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+      <a class="btn-nav" href="/">Try it now</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" style="padding:0;">
+    <div class="hero-left">
+      <p class="hero-eyebrow">AI outfit analysis</p>
+      <h1 class="hero-title">Your fit,<br><em>perfected</em><br>in seconds.</h1>
+      <p class="hero-sub">Upload a photo of what you're wearing, tell us where you're headed, and get a confident, plain-English read on your look — plus quick fixes you can do before you walk out the door.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="/">
+          Analyse my outfit
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <a class="btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="hero-stat-row">
+        <div class="hero-stat">
+          <strong>2 &ndash; 3</strong>
+          <span>Actionable tweaks</span>
+        </div>
+        <div class="hero-stat">
+          <strong>&lt; 10s</strong>
+          <span>Analysis time</span>
+        </div>
+        <div class="hero-stat">
+          <strong>Free</strong>
+          <span>No account needed</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <img
+        class="hero-img-main"
+        src="https://images.unsplash.com/photo-1524504542391-127872011665?w=900&auto=format&fit=crop&q=80"
+        alt="Woman in a confident outfit"
+      />
+      <div class="hero-badge">
+        <div class="hero-badge-label">AI read</div>
+        <div class="hero-badge-text">Your blazer and trousers sit really well together. Roll the sleeves once and you're set.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="section-inner">
+      <p class="section-eyebrow">How it works</p>
+      <h2 class="section-title">Three steps to walking out confident</h2>
+      <p class="section-sub">No sign-up, no jargon. Just upload, describe, and go.</p>
+
+      <div class="how-grid">
+
+        <div class="how-card">
+          <img
+            class="how-card-img"
+            src="https://images.unsplash.com/photo-1617807482294-cc43d29c5ac4?w=700&auto=format&fit=crop&q=75"
+            alt="Taking a photo of an outfit"
+          />
+          <div class="how-card-body">
+            <div class="how-step">Step 01</div>
+            <div class="how-card-title">Upload your outfit photo</div>
+            <div class="how-card-desc">Snap a quick mirror photo or pick one from your camera roll. Any angle works — full body is best, but we work with what you've got.</div>
+          </div>
+        </div>
+
+        <div class="how-card">
+          <img
+            class="how-card-img"
+            src="https://images.unsplash.com/photo-1617253123627-f7e8ddf6a831?w=700&auto=format&fit=crop&q=75"
+            alt="Person writing on phone"
+          />
+          <div class="how-card-body">
+            <div class="how-step">Step 02</div>
+            <div class="how-card-title">Tell us where you're headed</div>
+            <div class="how-card-desc">Type a quick note — "first date at a wine bar" or "big client meeting" — so we can match the read to the moment, not just the clothes.</div>
+          </div>
+        </div>
+
+        <div class="how-card">
+          <img
+            class="how-card-img"
+            src="https://images.unsplash.com/photo-1593309404036-8e39088b6071?w=700&auto=format&fit=crop&q=75"
+            alt="Confident person ready to go out"
+          />
+          <div class="how-card-body">
+            <div class="how-step">Step 03</div>
+            <div class="how-card-title">Get your read and walk out</div>
+            <div class="how-card-desc">In seconds you'll have a warm, honest paragraph on what's working, plus two or three small fixes you can do right now — tuck, roll, swap, done.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Trending looks -->
+  <section id="looks" style="padding-top:0;">
+    <div class="section-inner">
+      <div class="looks-header">
+        <div>
+          <p class="section-eyebrow">Trending now</p>
+          <h2 class="section-title" style="font-size:clamp(22px,3vw,32px); max-width:none;">Looks people are getting read</h2>
+        </div>
+        <a class="btn-ghost" href="/" style="white-space:nowrap; flex-shrink:0;">Try yours</a>
+      </div>
+
+      <div class="looks-grid">
+
+        <div class="look-card">
+          <img
+            class="look-img"
+            src="https://images.unsplash.com/photo-1511556820780-d912e42b4980?w=500&auto=format&fit=crop&q=75"
+            alt="Casual street outfit"
+          />
+          <div class="look-body">
+            <div class="look-name">Street casual</div>
+            <div class="look-tag">Weekend errand</div>
+          </div>
+        </div>
+
+        <div class="look-card">
+          <img
+            class="look-img"
+            src="https://images.unsplash.com/photo-1524504542391-127872011665?w=500&auto=format&fit=crop&q=75"
+            alt="Smart work outfit"
+          />
+          <div class="look-body">
+            <div class="look-name">Office ready</div>
+            <div class="look-tag">Client meeting</div>
+          </div>
+        </div>
+
+        <div class="look-card">
+          <img
+            class="look-img"
+            src="https://images.unsplash.com/photo-1617253123323-81bb093d9afe?w=500&auto=format&fit=crop&q=75"
+            alt="Evening date outfit"
+          />
+          <div class="look-body">
+            <div class="look-name">Date night</div>
+            <div class="look-tag">Evening out</div>
+          </div>
+        </div>
+
+        <div class="look-card">
+          <img
+            class="look-img"
+            src="https://images.unsplash.com/photo-1463100099107-aa0980c362e6?w=500&auto=format&fit=crop&q=75"
+            alt="Clean minimal outfit with sneakers"
+          />
+          <div class="look-body">
+            <div class="look-name">Clean minimal</div>
+            <div class="look-tag">Casual brunch</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA banner -->
+  <div class="banner" id="ready">
+    <div class="banner-inner">
+      <img
+        class="banner-bg"
+        src="https://images.unsplash.com/photo-1617807482294-cc43d29c5ac4?w=1400&auto=format&fit=crop&q=70"
+        alt=""
+      />
+      <div class="banner-content">
+        <p class="banner-eyebrow">Ready?</p>
+        <h2 class="banner-title">Stop second-guessing your outfit.</h2>
+        <p class="banner-sub">Drop a photo. Get an honest read. Walk out the door feeling like yourself.</p>
+        <a class="btn-banner" href="/">
+          Analyse my outfit
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-left">
+      <span>TheFitFriend</span>
+      <span class="footer-sep"></span>
+      <span>AI outfit analysis</span>
+    </div>
+    <div class="footer-left">
+      <span>No account required</span>
+      <span class="footer-sep"></span>
+      <span>Free to use</span>
+    </div>
+  </footer>
+
+<script>
+  const html        = document.documentElement;
+  const themeToggle = document.getElementById("themeToggle");
+  const toggleTrack = document.getElementById("toggleTrack");
+  const toggleLabel = document.getElementById("toggleLabel");
+  let isDark = true;
+
+  function applyTheme(dark) {
+    isDark = dark;
+    html.setAttribute("data-theme", dark ? "dark" : "light");
+    toggleLabel.textContent = dark ? "Light" : "Dark";
+    toggleTrack.classList.toggle("on", !dark);
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch(e) {}
+  }
+
+  try {
+    const saved = localStorage.getItem("theme");
+    applyTheme(saved ? saved === "dark" : true);
+  } catch(e) { applyTheme(true); }
+
+  themeToggle.addEventListener("click", () => applyTheme(!isDark));
+  themeToggle.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyTheme(!isDark); }
+  });
+</script>
+</body>
+</html>

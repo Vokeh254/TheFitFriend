@@ -38,6 +38,11 @@ def ui() -> FileResponse:
     return FileResponse(_STATIC_DIR / "index.html")
 
 
+@app.get("/landing", include_in_schema=False, tags=["ui"])
+def landing() -> FileResponse:
+    return FileResponse(_STATIC_DIR / "landing.html")
+
+
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
 

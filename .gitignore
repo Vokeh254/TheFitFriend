@@ -17,3 +17,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Kiro IDE config (contains local settings and keys)
+.kiro/

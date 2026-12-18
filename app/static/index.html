@@ -1,158 +1,799 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TheFitFriend</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #0c0c0c;
+    --surface-1:  #141414;
+    --surface-2:  #1a1a1a;
+    --border:     rgba(255,255,255,.08);
+    --border-mid: rgba(255,255,255,.12);
+    --border-hi:  rgba(255,255,255,.25);
+    --text:       #ededed;
+    --text-muted: #888;
+    --text-dim:   #555;
+    --btn-bg:     #ededed;
+    --btn-text:   #0c0c0c;
+    --spinner-border: rgba(0,0,0,.2);
+    --spinner-top:    #0c0c0c;
+    --error-border: rgba(255,70,90,.3);
+    --error-text:   #ff8fa0;
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] {
+    --bg:         #f5f5f5;
+    --surface-1:  #ffffff;
+    --surface-2:  #f0f0f0;
+    --border:     rgba(0,0,0,.08);
+    --border-mid: rgba(0,0,0,.12);
+    --border-hi:  rgba(0,0,0,.25);
+    --text:       #111;
+    --text-muted: #666;
+    --text-dim:   #aaa;
+    --btn-bg:     #111;
+    --btn-text:   #fff;
+    --spinner-border: rgba(255,255,255,.2);
+    --spinner-top:    #fff;
+    --error-border: rgba(200,40,60,.3);
+    --error-text:   #c82840;
+    color-scheme: light;
+  }
+
+  html { scroll-behavior: smooth; }
+
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(1200px 600px at 20% -10%, #3b2d52 0%, #14121c 55%, #0d0c12 100%);
-    color: #f3f0fa; padding: 24px;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 64px;
+    overflow-x: hidden;
+    transition: background .2s, color .2s;
   }
+
+  /* Header */
+  header {
+    width: 100%;
+    max-width: 900px;
+    padding: 44px 0 36px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.4px;
+    color: var(--text);
+  }
+
+  .tagline {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 14px;
+    max-width: 460px;
+  }
+
+  .mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    align-self: flex-start;
+  }
+
+  .mode-badge.live { color: #3dbd7a; border-color: rgba(61,189,122,.3); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Theme toggle */
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .toggle-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    user-select: none;
+  }
+
+  .toggle-track {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-mid);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-track.on {
+    background: var(--surface-2);
+    border-color: var(--border-hi);
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: transform .2s, background .2s;
+  }
+
+  .toggle-track.on .toggle-thumb {
+    transform: translateX(18px);
+    background: var(--text);
+  }
+
+  /* Layout */
+  main {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 680px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  /* Card */
   .card {
-    width: 100%; max-width: 760px; background: rgba(255,255,255,.04);
-    border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 28px;
-    box-shadow: 0 30px 60px rgba(0,0,0,.45); backdrop-filter: blur(8px);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: background .2s, border-color .2s;
   }
-  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .2px; }
-  p.sub { margin: 0 0 20px; color: #b9b2cc; font-size: 14px; }
-  .row { display: flex; gap: 16px; flex-wrap: wrap; }
-  .drop {
-    flex: 1 1 240px; border: 1.5px dashed rgba(255,255,255,.22); border-radius: 14px;
-    padding: 20px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+
+  .card-header {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--border);
   }
-  .drop:hover { border-color: #c9b6ff; background: rgba(201,182,255,.06); }
-  .drop img { max-width: 100%; max-height: 320px; border-radius: 10px; margin-top: 10px; }
-  .fields { flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px; }
-  textarea, input[type=text] {
-    width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,.14);
-    background: rgba(0,0,0,.35); color: inherit; padding: 10px 12px; font: inherit; resize: vertical;
+
+  .card-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .7px;
   }
-  button {
-    border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 600; font-size: 15px;
-    background: linear-gradient(120deg, #8e6bff, #d16ba5); color: white; cursor: pointer;
+
+  /* Drop zone */
+  .drop-zone {
+    margin: 18px;
+    border: 1.5px dashed var(--border-mid);
+    border-radius: var(--radius-md);
+    min-height: 260px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 28px;
+    text-align: center;
+    transition: border-color .2s, background .2s;
+    position: relative;
+    overflow: hidden;
   }
-  button:disabled { opacity: .5; cursor: default; }
-  .result { margin-top: 22px; display: none; }
-  .hype {
-    background: linear-gradient(120deg, rgba(142,107,255,.16), rgba(209,107,165,.16));
-    border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 16px; line-height: 1.55;
+
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--border-hi);
+    background: rgba(128,128,128,.04);
   }
-  .adjust { margin-top: 10px; border-left: 3px solid #8e6bff; padding: 10px 14px;
-    background: rgba(255,255,255,.04); border-radius: 0 10px 10px 0; }
-  .adjust b { color: #c9b6ff; }
-  .vibe { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
-  .pill { border-radius: 999px; padding: 8px 16px; background: rgba(201,182,255,.12);
-    border: 1px solid rgba(201,182,255,.3); font-size: 14px; }
-  .error { margin-top: 16px; color: #ffb4c0; display: none; }
-  .footnote { margin-top: 18px; color: #8f88a6; font-size: 12px; }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+
+  .upload-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background .2s;
+  }
+
+  .upload-icon svg {
+    width: 22px; height: 22px;
+    stroke: var(--text-muted);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .drop-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .drop-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .preview-wrap {
+    display: none;
+    width: 100%;
+    position: relative;
+  }
+
+  .preview-wrap img {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    display: block;
+    max-height: 320px;
+    object-fit: cover;
+  }
+
+  .preview-clear {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.65);
+    border: 1px solid rgba(255,255,255,.15);
+    color: #ededed;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+    line-height: 1;
+  }
+
+  .preview-clear:hover { background: rgba(180,40,55,.7); }
+
+  .photo-status {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 0 18px 14px;
+    display: none;
+  }
+
+  /* Context side */
+  .context-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .input-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 7px;
+  }
+
+  textarea {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+    min-height: 112px;
+    transition: border-color .15s, background .2s, color .2s;
+    outline: none;
+  }
+
+  textarea:focus { border-color: var(--border-hi); }
+  textarea::placeholder { color: var(--text-dim); }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .chip {
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--text-muted);
+    cursor: pointer;
+    background: transparent;
+    transition: border-color .15s, color .15s;
+    white-space: nowrap;
+  }
+
+  .chip:hover {
+    border-color: var(--border-hi);
+    color: var(--text);
+  }
+
+  /* Button */
+  .btn-wrap { padding: 0 18px 20px; }
+
+  .btn-submit {
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 24px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--btn-text);
+    background: var(--btn-bg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity .2s, transform .15s, background .2s, color .2s;
+  }
+
+  .btn-submit:hover:not(:disabled) { opacity: .86; transform: translateY(-1px); }
+  .btn-submit:active:not(:disabled) { transform: translateY(0); }
+  .btn-submit:disabled { opacity: .3; cursor: default; transform: none; }
+
+  .spinner {
+    width: 15px; height: 15px;
+    border: 2px solid var(--spinner-border);
+    border-top-color: var(--spinner-top);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-bar {
+    display: none;
+    border: 1px solid var(--error-border);
+    border-radius: var(--radius-sm);
+    color: var(--error-text);
+    font-size: 13px;
+    padding: 11px 15px;
+    margin: 0 18px 18px;
+  }
+
+  /* Results */
+  .results-panel {
+    grid-column: 1 / -1;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    animation: fadeUp .35s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-dim);
+    padding-top: 8px;
+  }
+
+  .hype-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 26px 28px;
+    transition: background .2s, border-color .2s;
+  }
+
+  .hype-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .hype-text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .adjustments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .adjust-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--border-hi);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: background .2s, border-color .2s;
+  }
+
+  .adjust-step {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .adjust-verb {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .adjust-tweak {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  .adjust-rationale {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .vibe-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .vibe-card {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    transition: background .2s, border-color .2s;
+  }
+
+  .vibe-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+
+  .vibe-value {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 52px;
+    color: var(--text-dim);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .footer-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
-  <main class="card">
-    <h1>✨ TheFitFriend</h1>
-    <p class="sub">Show me the outfit, tell me where you're headed — I'll handle the confidence boost.</p>
 
-    <div class="row">
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
-        <div id="dropText">📷 Tap to add your outfit photo</div>
-        <img id="preview" hidden alt="Outfit preview" />
+  <header>
+    <div class="header-top">
+      <h1>TheFitFriend</h1>
+      <div class="theme-toggle" id="themeToggle" role="button" tabindex="0" aria-label="Toggle theme">
+        <span class="toggle-label" id="toggleLabel">Light</span>
+        <div class="toggle-track" id="toggleTrack">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+    </div>
+    <p class="tagline">Drop a photo of your outfit, tell me where you're headed, and I'll make sure you walk out feeling like yourself.</p>
+    <div class="mode-badge" id="modeBadge">
+      <span class="dot"></span>
+      <span id="modeText">Checking engine</span>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Your outfit</h2>
+      </div>
+
+      <label class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <div id="dropPlaceholder">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="drop-label">Upload your photo</div>
+          <div class="drop-hint">Click or drag and drop — jpeg, png, webp</div>
+        </div>
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" alt="Outfit preview" />
+          <button class="preview-clear" id="clearBtn" type="button" title="Remove">&#x2715;</button>
+        </div>
       </label>
 
-      <div class="fields">
-        <label for="context">Where are you headed?</label>
-        <textarea id="context" rows="3" placeholder="e.g. Nervous about a first blind date&#10;or Rainy Sunday brunch with friends"></textarea>
-        <button id="go">Style me ✨</button>
+      <p class="photo-status" id="photoStatus">Photo added</p>
+      <div class="error-bar" id="errorBar"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Where you're headed</h2>
+      </div>
+
+      <div class="context-body">
+        <div>
+          <label class="input-label" for="contextInput">Describe it in your own words</label>
+          <textarea
+            id="contextInput"
+            placeholder="First date at a wine bar&#10;Work presentation to new clients&#10;Casual Sunday brunch with friends"
+          ></textarea>
+        </div>
+
+        <div class="chips">
+          <button class="chip" type="button">Date night</button>
+          <button class="chip" type="button">Job interview</button>
+          <button class="chip" type="button">Casual brunch</button>
+          <button class="chip" type="button">Birthday party</button>
+          <button class="chip" type="button">Weekend errand</button>
+          <button class="chip" type="button">Client meeting</button>
+        </div>
+      </div>
+
+      <div class="btn-wrap">
+        <button class="btn-submit" id="goBtn" type="button">
+          <span class="spinner" id="spinner"></span>
+          <span id="btnLabel">Get my read</span>
+        </button>
       </div>
     </div>
 
-    <div class="error" id="error"></div>
+    <div class="results-panel" id="results">
 
-    <section class="result" id="result">
-      <div class="hype" id="hype"></div>
-      <div id="adjustments"></div>
-      <div class="vibe">
-        <span class="pill" id="silhouette"></span>
-        <span class="pill" id="confidence"></span>
+      <div class="hype-card">
+        <div class="hype-label">The read</div>
+        <div class="hype-text" id="hypeText"></div>
       </div>
-    </section>
 
-    <p class="footnote" id="mode">Checking engine mode…</p>
+      <p class="section-label">Quick fixes</p>
+      <div class="adjustments-grid" id="adjustGrid"></div>
+
+      <p class="section-label">The vibe</p>
+      <div class="vibe-row">
+        <div class="vibe-card">
+          <div class="vibe-label">Look</div>
+          <div class="vibe-value" id="vibeSilhouette"></div>
+        </div>
+        <div class="vibe-card">
+          <div class="vibe-label">Confidence</div>
+          <div class="vibe-value" id="vibeConfidence"></div>
+        </div>
+      </div>
+
+    </div>
+
   </main>
 
-<script>
-  const fileInput = document.getElementById("file");
-  const drop = document.getElementById("drop");
-  const preview = document.getElementById("preview");
-  const dropText = document.getElementById("dropText");
-  const contextEl = document.getElementById("context");
-  const goBtn = document.getElementById("go");
-  const result = document.getElementById("result");
-  const errorEl = document.getElementById("error");
+  <footer>
+    <span>TheFitFriend</span>
+    <span class="footer-sep"></span>
+    <span>AI outfit analysis</span>
+  </footer>
 
-  drop.addEventListener("dragover", e => { e.preventDefault(); });
-  drop.addEventListener("drop", e => {
-    e.preventDefault();
-    if (e.dataTransfer.files.length) fileInput.files = e.dataTransfer.files;
-    fileInput.dispatchEvent(new Event("change"));
+<script>
+  const fileInput    = document.getElementById("fileInput");
+  const dropZone     = document.getElementById("dropZone");
+  const dropPH       = document.getElementById("dropPlaceholder");
+  const previewWrap  = document.getElementById("previewWrap");
+  const previewImg   = document.getElementById("previewImg");
+  const clearBtn     = document.getElementById("clearBtn");
+  const photoStatus  = document.getElementById("photoStatus");
+  const contextInput = document.getElementById("contextInput");
+  const goBtn        = document.getElementById("goBtn");
+  const spinner      = document.getElementById("spinner");
+  const btnLabel     = document.getElementById("btnLabel");
+  const errorBar     = document.getElementById("errorBar");
+  const results      = document.getElementById("results");
+  const modeBadge    = document.getElementById("modeBadge");
+  const modeText     = document.getElementById("modeText");
+  const themeToggle  = document.getElementById("themeToggle");
+  const toggleTrack  = document.getElementById("toggleTrack");
+  const toggleLabel  = document.getElementById("toggleLabel");
+
+  // Theme
+  const html = document.documentElement;
+  let isDark = true;
+
+  function applyTheme(dark) {
+    isDark = dark;
+    html.setAttribute("data-theme", dark ? "dark" : "light");
+    toggleLabel.textContent = dark ? "Light" : "Dark";
+    toggleTrack.classList.toggle("on", !dark);
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch(e) {}
+  }
+
+  try {
+    const saved = localStorage.getItem("theme");
+    applyTheme(saved ? saved === "dark" : true);
+  } catch(e) { applyTheme(true); }
+
+  themeToggle.addEventListener("click", () => applyTheme(!isDark));
+  themeToggle.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyTheme(!isDark); } });
+
+  // Health check
+  fetch("/health").then(r => r.json()).then(h => {
+    if (h.live_provider) {
+      modeText.textContent = "Live model";
+      modeBadge.classList.add("live");
+    } else {
+      modeText.textContent = "Demo mode";
+    }
+  }).catch(() => { modeBadge.style.display = "none"; });
+
+  // Chips
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      contextInput.value = chip.textContent.trim();
+      contextInput.focus();
+    });
   });
-  fileInput.addEventListener("change", () => {
-    errorEl.style.display = "none";
+
+  // Drag and drop
+  dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragging"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("dragging");
+    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFile(); }
+  });
+  fileInput.addEventListener("change", handleFile);
+
+  function handleFile() {
     const file = fileInput.files[0];
     if (!file) return;
-    preview.src = URL.createObjectURL(file);
-    preview.hidden = false;
-    dropText.textContent = "Looking good — ready when you are.";
+    clearError();
+    previewImg.src = URL.createObjectURL(file);
+    dropPH.style.display = "none";
+    previewWrap.style.display = "block";
+    photoStatus.style.display = "block";
+  }
+
+  clearBtn.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    fileInput.value = "";
+    previewImg.src = "";
+    previewWrap.style.display = "none";
+    photoStatus.style.display = "none";
+    dropPH.style.display = "";
+    clearError();
   });
 
+  // Submit
   goBtn.addEventListener("click", async () => {
-    errorEl.style.display = "none";
-    result.style.display = "none";
+    clearError();
+    results.style.display = "none";
     const file = fileInput.files[0];
-    const context = contextEl.value.trim();
-    if (!file) { showError("Add a photo of your outfit first — I want to see this look."); return; }
-    if (!context) { showError("Tell me where you're headed so I can match the moment."); return; }
+    const ctx  = contextInput.value.trim();
+    if (!file) { showError("Add a photo of your outfit first."); return; }
+    if (!ctx)  { showError("Tell me where you're headed so I can match the moment."); return; }
 
-    goBtn.disabled = true;
-    goBtn.textContent = "Reading the look…";
+    setLoading(true);
     try {
       const form = new FormData();
       form.append("image", file);
-      form.append("context", context);
-      const res = await fetch("/v1/style/upload", { method: "POST", body: form });
+      form.append("context", ctx);
+      const res  = await fetch("/v1/style/upload", { method: "POST", body: form });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.detail || "The stylist stepped away — try again in a moment.");
+      if (!res.ok) throw new Error(body.detail || "Something went wrong. Try again in a moment.");
       render(body);
     } catch (err) {
       showError(err.message);
     } finally {
-      goBtn.disabled = false;
-      goBtn.textContent = "Style me ✨";
+      setLoading(false);
     }
   });
 
-  function render(body) {
-    document.getElementById("hype").textContent = body.hype_check;
-    document.getElementById("adjustments").innerHTML = body.micro_adjustments.map(a =>
-      `<div class="adjust"><b>${a.action_verb}:</b> ${a.tweak}<br/><span style="color:#b9b2cc">${a.rationale}</span></div>`
-    ).join("");
-    document.getElementById("silhouette").textContent = "🪞 " + body.vibe_meter.silhouette;
-    document.getElementById("confidence").textContent = "⚡ " + body.vibe_meter.confidence_rating;
-    result.style.display = "block";
+  function render(data) {
+    document.getElementById("hypeText").textContent = data.hype_check;
+
+    const grid = document.getElementById("adjustGrid");
+    grid.innerHTML = "";
+    data.micro_adjustments.forEach((adj, i) => {
+      const card = document.createElement("div");
+      card.className = "adjust-card";
+      card.innerHTML = `
+        <div class="adjust-step">Step ${i + 1}</div>
+        <div class="adjust-verb">${esc(adj.action_verb)}</div>
+        <div class="adjust-tweak">${esc(adj.tweak)}</div>
+        <div class="adjust-rationale">${esc(adj.rationale)}</div>
+      `;
+      grid.appendChild(card);
+    });
+
+    document.getElementById("vibeSilhouette").textContent = data.vibe_meter.silhouette;
+    document.getElementById("vibeConfidence").textContent = data.vibe_meter.confidence_rating;
+
+    results.style.display = "flex";
+    results.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function showError(message) { errorEl.textContent = message; errorEl.style.display = "block"; }
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
 
-  fetch("/health").then(r => r.json()).then(h => {
-    document.getElementById("mode").textContent = h.live_provider
-      ? "Engine mode: live vision model."
-      : "Engine mode: demo (mock stylist). Add OPENAI_API_KEY to .env and restart for real photo analysis.";
-  }).catch(() => { document.getElementById("mode").textContent = ""; });
+  function setLoading(on) {
+    goBtn.disabled = on;
+    spinner.style.display = on ? "block" : "none";
+    btnLabel.textContent = on ? "Reading the look" : "Get my read";
+  }
+
+  function showError(msg) { errorBar.textContent = msg; errorBar.style.display = "block"; }
+  function clearError()   { errorBar.style.display = "none"; errorBar.textContent = ""; }
 </script>
 </body>
 </html>
