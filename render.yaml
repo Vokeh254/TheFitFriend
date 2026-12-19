@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: thefitfriend
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ENGINE_MODE
+        value: auto
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: VISION_MODEL
+        value: gpt-4o-mini
+      - key: TEMPERATURE
+        value: "0.7"
+      - key: MAX_OUTPUT_TOKENS
+        value: "1200"
+      - key: MAX_GENERATION_ATTEMPTS
+        value: "2"
