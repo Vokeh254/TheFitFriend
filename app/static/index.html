@@ -289,6 +289,41 @@
     letter-spacing: .7px;
   }
 
+  /* Media tabs */
+  .media-tabs {
+    display: flex;
+    gap: 0;
+    padding: 14px 18px 0;
+  }
+
+  .media-tab {
+    flex: 1;
+    padding: 9px 0;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    text-align: center;
+  }
+
+  .media-tab:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); border-right: 0; }
+  .media-tab:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+  .media-tab.active {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-color: var(--btn-bg);
+  }
+
+  .media-tab:not(.active):hover {
+    color: var(--text);
+    border-color: var(--border-hi);
+  }
+
   /* Drop zone */
   .drop-zone {
     margin: 18px;
@@ -663,21 +698,53 @@
         <div class="card-header">
           <h2>Your outfit</h2>
         </div>
-        <label class="drop-zone" id="dropZone">
-          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
-          <div id="dropPlaceholder">
-            <div class="upload-icon">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+
+        <!-- Photo / Video tab switcher -->
+        <div class="media-tabs">
+          <button class="media-tab active" id="tabPhoto" type="button">Photo</button>
+          <button class="media-tab" id="tabVideo" type="button">Video</button>
+        </div>
+
+        <!-- Photo upload -->
+        <div id="photoPanel">
+          <label class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
+            <div id="dropPlaceholder">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="drop-label">Upload your photo</div>
+              <div class="drop-hint">Click or drag and drop. jpeg, png, webp</div>
             </div>
-            <div class="drop-label">Upload your photo</div>
-            <div class="drop-hint">Click or drag and drop. jpeg, png, webp</div>
-          </div>
-          <div class="preview-wrap" id="previewWrap">
-            <img id="previewImg" alt="Outfit preview" />
-            <button class="preview-clear" id="clearBtn" type="button" title="Remove">&#x2715;</button>
-          </div>
-        </label>
-        <p class="photo-status" id="photoStatus">Photo added</p>
+            <div class="preview-wrap" id="previewWrap">
+              <img id="previewImg" alt="Outfit preview" />
+              <button class="preview-clear" id="clearBtn" type="button" title="Remove">&#x2715;</button>
+            </div>
+          </label>
+          <p class="photo-status" id="photoStatus">Photo added</p>
+        </div>
+
+        <!-- Video upload -->
+        <div id="videoPanel" style="display:none;">
+          <label class="drop-zone" id="dropZoneVideo">
+            <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/3gpp,video/x-matroska" />
+            <div id="dropVideoPlaceholder">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+              </div>
+              <div class="drop-label">Upload your outfit video</div>
+              <div class="drop-hint">mp4, mov, webm, avi. Max 100 MB</div>
+            </div>
+            <div class="preview-wrap" id="videoPreviewWrap">
+              <video id="previewVideo" controls muted style="width:100%;border-radius:var(--radius-sm);max-height:340px;display:block;"></video>
+              <button class="preview-clear" id="clearVideoBtn" type="button" title="Remove">&#x2715;</button>
+            </div>
+          </label>
+          <p class="photo-status" id="videoStatus">Video added. We will extract the best frame for analysis.</p>
+        </div>
+
         <div class="error-bar" id="errorBar"></div>
       </div>
 
@@ -760,6 +827,17 @@
   const previewImg   = document.getElementById("previewImg");
   const clearBtn     = document.getElementById("clearBtn");
   const photoStatus  = document.getElementById("photoStatus");
+  const videoInput   = document.getElementById("videoInput");
+  const dropZoneVid  = document.getElementById("dropZoneVideo");
+  const dropVideoPH  = document.getElementById("dropVideoPlaceholder");
+  const vidPreview   = document.getElementById("videoPreviewWrap");
+  const previewVideo = document.getElementById("previewVideo");
+  const clearVidBtn  = document.getElementById("clearVideoBtn");
+  const videoStatus  = document.getElementById("videoStatus");
+  const tabPhoto     = document.getElementById("tabPhoto");
+  const tabVideo     = document.getElementById("tabVideo");
+  const photoPanel   = document.getElementById("photoPanel");
+  const videoPanel   = document.getElementById("videoPanel");
   const contextInput = document.getElementById("contextInput");
   const goBtn        = document.getElementById("goBtn");
   const spinner      = document.getElementById("spinner");
@@ -786,6 +864,28 @@
 
   themeBtns.forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.themeBtn)));
 
+  // Tab switching
+  let activeTab = "photo";
+
+  tabPhoto.addEventListener("click", () => {
+    activeTab = "photo";
+    tabPhoto.classList.add("active");
+    tabVideo.classList.remove("active");
+    photoPanel.style.display = "";
+    videoPanel.style.display = "none";
+    clearError();
+  });
+
+  tabVideo.addEventListener("click", () => {
+    activeTab = "video";
+    tabVideo.classList.add("active");
+    tabPhoto.classList.remove("active");
+    videoPanel.style.display = "";
+    photoPanel.style.display = "none";
+    clearError();
+  });
+
+  // Health check
   fetch("/health").then(r => r.json()).then(h => {
     if (h.live_provider) {
       modeText.textContent = "Live model";
@@ -795,6 +895,7 @@
     }
   }).catch(() => { modeBadge.style.display = "none"; });
 
+  // Chips
   document.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => {
       contextInput.value = chip.textContent.trim();
@@ -802,16 +903,16 @@
     });
   });
 
+  // Photo drag and drop
   dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragging"); });
   dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
   dropZone.addEventListener("drop", e => {
-    e.preventDefault();
-    dropZone.classList.remove("dragging");
-    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFile(); }
+    e.preventDefault(); dropZone.classList.remove("dragging");
+    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handlePhoto(); }
   });
-  fileInput.addEventListener("change", handleFile);
+  fileInput.addEventListener("change", handlePhoto);
 
-  function handleFile() {
+  function handlePhoto() {
     const file = fileInput.files[0];
     if (!file) return;
     clearError();
@@ -831,27 +932,72 @@
     clearError();
   });
 
+  // Video drag and drop
+  dropZoneVid.addEventListener("dragover", e => { e.preventDefault(); dropZoneVid.classList.add("dragging"); });
+  dropZoneVid.addEventListener("dragleave", () => dropZoneVid.classList.remove("dragging"));
+  dropZoneVid.addEventListener("drop", e => {
+    e.preventDefault(); dropZoneVid.classList.remove("dragging");
+    if (e.dataTransfer.files.length) { videoInput.files = e.dataTransfer.files; handleVideo(); }
+  });
+  videoInput.addEventListener("change", handleVideo);
+
+  function handleVideo() {
+    const file = videoInput.files[0];
+    if (!file) return;
+    clearError();
+    previewVideo.src = URL.createObjectURL(file);
+    dropVideoPH.style.display = "none";
+    vidPreview.style.display = "block";
+    videoStatus.style.display = "block";
+  }
+
+  clearVidBtn.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    videoInput.value = "";
+    previewVideo.src = "";
+    vidPreview.style.display = "none";
+    videoStatus.style.display = "none";
+    dropVideoPH.style.display = "";
+    clearError();
+  });
+
+  // Submit
   goBtn.addEventListener("click", async () => {
     clearError();
     results.style.display = "none";
-    const file = fileInput.files[0];
-    const ctx  = contextInput.value.trim();
-    if (!file) { showError("Add a photo of your outfit first."); return; }
-    if (!ctx)  { showError("Tell me where you are headed so I can match the moment."); return; }
+    const ctx = contextInput.value.trim();
 
-    setLoading(true);
-    try {
-      const form = new FormData();
-      form.append("image", file);
-      form.append("context", ctx);
-      const res  = await fetch("/v1/style/upload", { method: "POST", body: form });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.detail || "Something went wrong. Try again in a moment.");
-      render(body);
-    } catch (err) {
-      showError(err.message);
-    } finally {
-      setLoading(false);
+    if (activeTab === "photo") {
+      const file = fileInput.files[0];
+      if (!file) { showError("Add a photo of your outfit first."); return; }
+      if (!ctx)  { showError("Tell me where you are headed so I can match the moment."); return; }
+      setLoading(true, "photo");
+      try {
+        const form = new FormData();
+        form.append("image", file);
+        form.append("context", ctx);
+        const res  = await fetch("/v1/style/upload", { method: "POST", body: form });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.detail || "Something went wrong. Try again in a moment.");
+        render(body);
+      } catch (err) { showError(err.message); }
+      finally { setLoading(false); }
+
+    } else {
+      const file = videoInput.files[0];
+      if (!file) { showError("Add a video of your outfit first."); return; }
+      if (!ctx)  { showError("Tell me where you are headed so I can match the moment."); return; }
+      setLoading(true, "video");
+      try {
+        const form = new FormData();
+        form.append("video", file);
+        form.append("context", ctx);
+        const res  = await fetch("/v1/style/upload-video", { method: "POST", body: form });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.detail || "Something went wrong. Try again in a moment.");
+        render(body);
+      } catch (err) { showError(err.message); }
+      finally { setLoading(false); }
     }
   });
 
@@ -880,10 +1026,14 @@
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
 
-  function setLoading(on) {
+  function setLoading(on, mode) {
     goBtn.disabled = on;
     spinner.style.display = on ? "block" : "none";
-    btnLabel.textContent = on ? "Reading the look" : "Get my read";
+    if (on) {
+      btnLabel.textContent = mode === "video" ? "Extracting best frame" : "Reading the look";
+    } else {
+      btnLabel.textContent = "Get my read";
+    }
   }
 
   function showError(msg) { errorBar.textContent = msg; errorBar.style.display = "block"; }
