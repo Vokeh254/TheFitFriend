@@ -1,119 +1,61 @@
 # TheFitFriend
 
-**The AI best friend who checks your fit and sends you out the door feeling
-invincible.** Snap your outfit, say where you're headed, and get a
-hype-forward styling verdict plus 2–3 zero-cost, under-60-second tweaks —
-as clean JSON or a ready-made web UI at `/`.
+An AI outfit analyser. Upload a photo or video of what you are wearing, describe where you are headed, and get a plain-English read on your look plus two or three quick fixes you can make before walking out the door.
 
-## Quick start
+## Getting started
 
 ```bash
 git clone https://github.com/Vokeh254/TheFitFriend.git
 cd TheFitFriend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env      # optional; fill in OPENAI_API_KEY for live photo analysis
+cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Then open:
+Open in your browser:
 
-- Web UI: http://127.0.0.1:8000/
-- Interactive API docs: http://127.0.0.1:8000/docs
+- Landing page: http://127.0.0.1:8000/landing
+- Analyser: http://127.0.0.1:8000
+- API docs: http://127.0.0.1:8000/docs
 
-## Designstart
-
-```bash
-git clone https://github.com/Vokeh254/TheFitFriend.git
-cd TheFitFriend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env      # optional; fill in OPENAI_API_KEY for live photo analysis
-uvicorn app.main:app --reload
-```
-
-Then open:
-
-- Web UI: http://127.0.0.1:8000/
-- Interactive API docs: http://127.0.0.1:8000/docs
-
-## Design
-
-```
-app/
-  prompts.py   Behavioral contract + JSON output contract as a system prompt,
-               plus canonical "finishing flourishes" used to pad short lists.
-- **Positivity framing lives in the prompt layer** (`app/prompts.py`): the
-  model is told to point out real things that look good, never use negative
-  words like "bad" or "mismatched", and only suggest changes that take under
-  a minute and cost nothing.
-- **Plain-language contract**: the prompt layer bans fashion jargon and
-  marketing speak ("silhouette", "micro-win", "reads as", "intentional
-  accent", "anchors the layers", "curated", ...) in everything the user
-  sees. Tweaks describe a physical action with everyday verbs; rationales
-  give one simple reason the change looks good. Tests enforce this on the
-  canned demo response and the built-in finishing touches.
-- **The schema is enforced twice**: once by the system prompt, once by
-  Pydantic (`StyleResponse`), so a misbehaving model cannot leak malformed
-  or off-contract JSON to clients.
-- **No invented problems**: when the model returns fewer than two
-  adjustments, the engine pads the list with simple finishing touches
-  (spray your fragrance, put on your watch, stand up straight) instead of
-  fabricating flaws, exactly as the spec requires.c-settings, .env aware).
-  main.py      FastAPI surface.
-tests/         Contract tests for prompts, extraction, engine repair paths,
-               and both HTTP endpoints.
-```
-
-Key behavioral decisions:
-
-- **Positivity framing lives in the prompt layer** (`app/prompts.py`): the
-  model is instructed to treat the outfit as a stunning blueprint, avoid all
-  negative adjectives, and only suggest sub-60-second zero-cost adjustments.
-- **The schema is enforced twice**: once by the system prompt, once by
-  Pydantic (`StyleResponse`), so a misbehaving model cannot leak malformed
-  or off-contract JSON to clients.
-- **No fabricated critiques**: when the model returns fewer than two
-  adjustments, the engine pads with genuine finishing flourishes rather than
-  inventing problems, exactly as the spec requires.
-- **Runs offline**: with no `OPENAI_API_KEY` the engine resolves to a mock
-  provider that satisfies the full contract, so demos and CI need no network.
+Add your `OPENAI_API_KEY` to `.env` for live analysis. Without it the app runs in demo mode using a mock response.
 
 ## API
 
-### `GET /health`
+**GET /health**
+Returns engine mode and whether a live provider is active.
 
-Returns engine mode and whether a live provider is wired up.
-```json
-{
-  "hype_check": "...",
-  "micro_adjustments": [
-    {"action_verb": "Tuck", "tweak": "...", "rationale": "..."}
-  ],
-  "vibe_meter": {"silhouette": "Smart and relaxed", "confidence_rating": "You look great — go enjoy it."}
-}
-```
-```
+**POST /v1/style/upload**
+Multipart form upload. Fields: `image` (jpeg/png/webp/gif) and `context` (text).
 
-Response (always exactly this shape):
+**POST /v1/style/upload-video**
+Multipart form upload. Fields: `video` (mp4/mov/avi/webm/3gp/mkv, max 100 MB) and `context` (text). The server extracts the sharpest frame from the video and analyses it.
+
+Response shape for both style endpoints:
 
 ```json
 {
-  "hype_check": "...",
+  "hype_check": "Short warm paragraph on what is working.",
   "micro_adjustments": [
-    {"action_verb": "Tuck", "tweak": "...", "rationale": "..."}
+    { "action_verb": "Tuck", "tweak": "What to do.", "rationale": "Why it looks good." }
   ],
-  "vibe_meter": {"silhouette": "Sharp & Corporate", "confidence_rating": "100% Ready to Crush It"}
+  "vibe_meter": {
+    "silhouette": "Smart and relaxed",
+    "confidence_rating": "You look great, go enjoy it."
+  }
 }
 ```
 
-### `POST /v1/style/upload`
-
-Multipart variant for direct uploads from a camera/web form:
-`image` (file, jpeg/png/webp/gif) + `context` (form field).
-
-## Tests
+## Running tests
 
 ```bash
 pytest -q
 ```
+
+## Stack
+
+- FastAPI, Uvicorn
+- OpenAI vision API (gpt-4o-mini by default)
+- OpenCV and Pillow for video frame extraction
+- Pydantic for schema validation
