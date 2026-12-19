@@ -335,12 +335,18 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
     padding: 28px;
     text-align: center;
     transition: border-color .2s, background .2s;
     position: relative;
     overflow: hidden;
+  }
+
+  .drop-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
   }
 
   .drop-zone:hover, .drop-zone.dragging {
@@ -709,7 +715,7 @@
         <div id="photoPanel">
           <label class="drop-zone" id="dropZone">
             <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" />
-            <div id="dropPlaceholder">
+            <div id="dropPlaceholder" class="drop-placeholder">
               <div class="upload-icon">
                 <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
@@ -728,7 +734,7 @@
         <div id="videoPanel" style="display:none;">
           <label class="drop-zone" id="dropZoneVideo">
             <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/3gpp,video/x-matroska" />
-            <div id="dropVideoPlaceholder">
+            <div id="dropVideoPlaceholder" class="drop-placeholder">
               <div class="upload-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
