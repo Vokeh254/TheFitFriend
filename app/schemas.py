@@ -1,6 +1,6 @@
 """Pydantic models enforcing the Companion Stylist JSON contract."""
 
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -64,7 +64,20 @@ class StyleResponse(BaseModel):
         description="Exactly 2 to 3 distinct micro-adjustments or finishing flourishes.",
     )
     vibe_meter: VibeMeter
+    occasion_score: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="How well the outfit fits the occasion, 1 (poor match) to 10 (perfect).",
+    )
 
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+class WeatherResponse(BaseModel):
+    city: str
+    description: str
+    temp_c: float
+    summary: str

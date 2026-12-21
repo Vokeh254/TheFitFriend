@@ -6,17 +6,19 @@ import base64
 import io
 import tempfile
 import os
+import time
+from collections import defaultdict
 from typing import Annotated
 
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import Settings, get_settings
 from .engine import StylistEngine, StylistEngineError
-from .schemas import ErrorResponse, StyleRequest, StyleResponse
+from .schemas import ErrorResponse, StyleRequest, StyleResponse, WeatherResponse
 
 app = FastAPI(
     title="TheFitFriend",
@@ -27,6 +29,32 @@ app = FastAPI(
         "and receive an encouraging, schema-enforced styling verdict."
     ),
 )
+
+
+# ---------------------------------------------------------------------------
+# Rate limiting — simple in-memory sliding window
+# ---------------------------------------------------------------------------
+
+_RATE_WINDOW_SECONDS = 60
+_RATE_MAX_REQUESTS   = 10   # per IP per window
+
+_rate_store: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_rate_limit(request: Request) -> None:
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    window_start = now - _RATE_WINDOW_SECONDS
+
+    # Remove timestamps outside the window
+    _rate_store[ip] = [t for t in _rate_store[ip] if t > window_start]
+
+    if len(_rate_store[ip]) >= _RATE_MAX_REQUESTS:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many requests. Please wait a moment before trying again.",
+        )
+    _rate_store[ip].append(now)
 
 
 def get_engine(settings: Annotated[Settings, Depends(get_settings)]) -> StylistEngine:
@@ -59,29 +87,111 @@ def health() -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# Weather context
+# ---------------------------------------------------------------------------
+
+@app.get("/v1/weather", response_model=WeatherResponse, tags=["context"])
+async def weather(city: str) -> WeatherResponse:
+    """Fetch current weather for a city to auto-fill the outfit context."""
+    import httpx
+
+    city = city.strip()
+    if not city:
+        raise HTTPException(status_code=400, detail="city must not be blank")
+
+    # Open-Meteo geocoding (no API key required)
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            geo = await client.get(
+                "https://geocoding-api.open-meteo.com/v1/search",
+                params={"name": city, "count": 1, "language": "en", "format": "json"},
+            )
+            geo.raise_for_status()
+            results = geo.json().get("results") or []
+            if not results:
+                raise HTTPException(status_code=404, detail=f"City not found: {city}")
+
+            loc = results[0]
+            lat, lon = loc["latitude"], loc["longitude"]
+            city_name = loc.get("name", city)
+
+            wx = await client.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={
+                    "latitude": lat,
+                    "longitude": lon,
+                    "current": "temperature_2m,weathercode",
+                    "temperature_unit": "celsius",
+                    "timezone": "auto",
+                },
+            )
+            wx.raise_for_status()
+            current = wx.json().get("current", {})
+            temp_c = round(current.get("temperature_2m", 0), 1)
+            code   = int(current.get("weathercode", 0))
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not fetch weather. Try entering it manually.")
+
+    desc = _weather_code_to_description(code)
+    summary = f"{city_name}: {desc}, {temp_c}\u00b0C"
+    return WeatherResponse(city=city_name, description=desc, temp_c=temp_c, summary=summary)
+
+
+def _weather_code_to_description(code: int) -> str:
+    table = {
+        0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast",
+        45: "foggy", 48: "icy fog",
+        51: "light drizzle", 53: "moderate drizzle", 55: "dense drizzle",
+        61: "light rain", 63: "moderate rain", 65: "heavy rain",
+        71: "light snow", 73: "moderate snow", 75: "heavy snow",
+        80: "light showers", 81: "moderate showers", 82: "heavy showers",
+        95: "thunderstorm",
+    }
+    for threshold in sorted(table.keys(), reverse=True):
+        if code >= threshold:
+            return table[threshold]
+    return "clear sky"
+
+
+# ---------------------------------------------------------------------------
+# Styling endpoints
+# ---------------------------------------------------------------------------
+
 @app.post(
     "/v1/style",
     response_model=StyleResponse,
-    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
     tags=["styling"],
 )
-def style(payload: StyleRequest, engine: Annotated[StylistEngine, Depends(get_engine)]) -> StyleResponse:
+def style(
+    payload: StyleRequest,
+    request: Request,
+    engine: Annotated[StylistEngine, Depends(get_engine)],
+) -> StyleResponse:
     """Analyze a base64-encoded outfit photo against a text context."""
+    _check_rate_limit(request)
     return _run_engine(engine, payload.image_base64, payload.image_mime, payload.context)
 
 
 @app.post(
     "/v1/style/upload",
     response_model=StyleResponse,
-    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
     tags=["styling"],
 )
 async def style_upload(
+    request: Request,
     image: Annotated[UploadFile, File(description="Outfit photo (jpeg/png/webp/gif)")],
     context: Annotated[str, Form(description="Destination context, mood goal, or weather")],
     engine: Annotated[StylistEngine, Depends(get_engine)],
 ) -> StyleResponse:
     """Analyze a multipart-uploaded outfit photo against a text context."""
+    _check_rate_limit(request)
+
     mime = image.content_type or "image/jpeg"
     if mime not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
         raise HTTPException(status_code=400, detail=f"unsupported image MIME type: {mime}")
@@ -89,6 +199,9 @@ async def style_upload(
     raw = await image.read()
     if not raw:
         raise HTTPException(status_code=400, detail="uploaded image is empty")
+
+    if len(raw) > 20 * 1024 * 1024:  # 20 MB cap on photos
+        raise HTTPException(status_code=400, detail="image exceeds the 20 MB limit")
 
     encoded = base64.b64encode(raw).decode("ascii")
     return _run_engine(engine, encoded, mime, context.strip())
@@ -135,7 +248,6 @@ def _extract_best_frame_b64(video_bytes: bytes, suffix: str = ".mp4") -> str:
         if total_frames < 1:
             raise HTTPException(status_code=400, detail="video appears to have no frames")
 
-        # Sample up to 6 evenly-spaced frames; pick the sharpest
         num_samples = min(6, total_frames)
         indices = [int(total_frames * i / num_samples) for i in range(num_samples)]
 
@@ -158,7 +270,6 @@ def _extract_best_frame_b64(video_bytes: bytes, suffix: str = ".mp4") -> str:
         if best_frame is None:
             raise HTTPException(status_code=400, detail="could not extract a usable frame from the video")
 
-        # Convert BGR -> RGB, encode as JPEG
         rgb = cv2.cvtColor(best_frame, cv2.COLOR_BGR2RGB)
         pil_img = PILImage.fromarray(rgb)
         buf = io.BytesIO()
@@ -172,15 +283,18 @@ def _extract_best_frame_b64(video_bytes: bytes, suffix: str = ".mp4") -> str:
 @app.post(
     "/v1/style/upload-video",
     response_model=StyleResponse,
-    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+    responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
     tags=["styling"],
 )
 async def style_upload_video(
+    request: Request,
     video: Annotated[UploadFile, File(description="Outfit video (mp4/mov/avi/webm/3gp/mkv)")],
     context: Annotated[str, Form(description="Destination context, mood goal, or weather")],
     engine: Annotated[StylistEngine, Depends(get_engine)],
 ) -> StyleResponse:
     """Extract the sharpest frame from an outfit video and analyse it."""
+    _check_rate_limit(request)
+
     mime = (video.content_type or "").lower()
     if mime not in _VIDEO_MIME_TYPES:
         raise HTTPException(
@@ -195,7 +309,6 @@ async def style_upload_video(
     if len(raw) > _VIDEO_MAX_BYTES:
         raise HTTPException(status_code=400, detail="video exceeds the 100 MB limit")
 
-    # Determine file suffix for OpenCV
     suffix_map = {
         "video/mp4": ".mp4", "video/quicktime": ".mov",
         "video/x-msvideo": ".avi", "video/webm": ".webm",

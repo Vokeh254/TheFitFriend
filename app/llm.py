@@ -100,7 +100,8 @@ class MockVisionProvider:
             ],
             "vibe_meter": {
                 "silhouette": "Smart and relaxed",
-                "confidence_rating": "You look great — go enjoy it.",
+                "confidence_rating": "You look great, go enjoy it.",
             },
+            "occasion_score": 8,
         }
         return json.dumps(payload)

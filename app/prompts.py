@@ -94,8 +94,14 @@ one encouraging sentence that fits where the user is going.",
 'Smart and relaxed', 'Neat and office-ready'.",
     "confidence_rating": "One short plain sentence about how they should \
 feel walking out the door, e.g., 'You look great — go enjoy it.'"
-  }
+  },
+  "occasion_score": 8
 }
+
+The "occasion_score" is an integer from 1 to 10 — how well the outfit \
+suits the occasion the user described. 10 means a near-perfect fit; 1 \
+means very mismatched. Be honest but kind. A score of 7 or above means \
+the outfit is working well for the occasion.
 
 Give exactly 2 or 3 items in "micro_adjustments". If the outfit already \
 works well for where the user is going, do not invent problems. Use the \
