@@ -33,8 +33,8 @@ class GeminiNativeProvider:
     """Calls Google's generateContent REST API directly with inline base64 images."""
 
     def __init__(self, settings: Settings) -> None:
-        self._key   = settings.openai_api_key
-        self._model = settings.vision_model
+        self._key        = settings.openai_api_key
+        self._model      = settings.vision_model
         self._max_tokens = settings.max_output_tokens
 
     def generate_style_payload(self, image_b64: str, image_mime: str, context: str) -> str:
@@ -42,16 +42,21 @@ class GeminiNativeProvider:
             f"https://generativelanguage.googleapis.com/v1beta/models"
             f"/{self._model}:generateContent?key={self._key}"
         )
-        prompt = (
-            f"{SYSTEM_PROMPT}\n\n"
-            f"{USER_CONTENT_TEMPLATE.format(context=context)}"
-        )
         body = json.dumps({
-            "contents": [{"parts": [
-                {"text": prompt},
+            # System instruction kept separate so it doesn't eat user-turn budget
+            "system_instruction": {
+                "parts": [{"text": SYSTEM_PROMPT}]
+            },
+            "contents": [{"role": "user", "parts": [
+                {"text": USER_CONTENT_TEMPLATE.format(context=context)},
                 {"inline_data": {"mime_type": image_mime, "data": image_b64}},
             ]}],
-            "generationConfig": {"maxOutputTokens": self._max_tokens},
+            "generationConfig": {
+                "maxOutputTokens": self._max_tokens,
+                "temperature": 0.7,
+                # Ask Gemini to respond in JSON — reduces preamble chatter
+                "responseMimeType": "application/json",
+            },
         }).encode()
 
         req = urllib.request.Request(
@@ -60,7 +65,7 @@ class GeminiNativeProvider:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=45) as r:
                 data = json.loads(r.read())
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode()[:200]
@@ -68,8 +73,21 @@ class GeminiNativeProvider:
         except Exception as exc:
             raise GenerationError(f"Gemini request failed: {exc}") from exc
 
+        # Check for safety blocks or empty candidates
+        candidates = data.get("candidates", [])
+        if not candidates:
+            feedback = data.get("promptFeedback", {})
+            raise GenerationError(f"Gemini returned no candidates: {feedback}")
+
+        finish = candidates[0].get("finishReason", "")
+        if finish == "MAX_TOKENS":
+            raise GenerationError(
+                "Gemini response was cut off (MAX_TOKENS). "
+                "Try a clearer photo or shorter context."
+            )
+
         try:
-            content = data["candidates"][0]["content"]["parts"][0]["text"]
+            content = candidates[0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError) as exc:
             raise GenerationError(f"Unexpected Gemini response shape: {data}") from exc
 
