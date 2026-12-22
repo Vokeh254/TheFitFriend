@@ -1,10 +1,11 @@
 """Vision-model provider layer.
 
 `generate_style_payload(image_b64, image_mime, context)` returns the raw text
-produced by the stylist model. Two implementations exist:
+produced by the stylist model. Three implementations exist:
 
-- `OpenAIVisionProvider`: calls an OpenAI-compatible multimodal chat endpoint
-  (works with OpenAI directly, or any `OPENAI_BASE_URL`-compatible gateway).
+- `OpenAIVisionProvider`: calls an OpenAI-compatible multimodal chat endpoint.
+- `GeminiNativeProvider`: calls Google's generateContent API directly.
+  Used automatically when OPENAI_BASE_URL contains 'googleapis.com'.
 - `MockVisionProvider`: deterministic offline generator used when no API key
   is configured, so the service runs and tests pass without network access.
 """
@@ -12,6 +13,7 @@ produced by the stylist model. Two implementations exist:
 from __future__ import annotations
 
 import json
+import urllib.request
 from typing import Protocol
 
 from .config import Settings
@@ -25,6 +27,55 @@ class GenerationError(RuntimeError):
 class VisionProvider(Protocol):
     def generate_style_payload(self, image_b64: str, image_mime: str, context: str) -> str:
         ...
+
+
+class GeminiNativeProvider:
+    """Calls Google's generateContent REST API directly with inline base64 images."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._key   = settings.openai_api_key
+        self._model = settings.vision_model
+        self._max_tokens = settings.max_output_tokens
+
+    def generate_style_payload(self, image_b64: str, image_mime: str, context: str) -> str:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models"
+            f"/{self._model}:generateContent?key={self._key}"
+        )
+        prompt = (
+            f"{SYSTEM_PROMPT}\n\n"
+            f"{USER_CONTENT_TEMPLATE.format(context=context)}"
+        )
+        body = json.dumps({
+            "contents": [{"parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": image_mime, "data": image_b64}},
+            ]}],
+            "generationConfig": {"maxOutputTokens": self._max_tokens},
+        }).encode()
+
+        req = urllib.request.Request(
+            url, data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode()[:200]
+            raise GenerationError(f"Gemini API error {exc.code}: {detail}") from exc
+        except Exception as exc:
+            raise GenerationError(f"Gemini request failed: {exc}") from exc
+
+        try:
+            content = data["candidates"][0]["content"]["parts"][0]["text"]
+        except (KeyError, IndexError) as exc:
+            raise GenerationError(f"Unexpected Gemini response shape: {data}") from exc
+
+        if not content:
+            raise GenerationError("Gemini returned empty content")
+        return content
 
 
 class OpenAIVisionProvider:
@@ -57,7 +108,7 @@ class OpenAIVisionProvider:
                     },
                 ],
             )
-        except Exception as exc:  # noqa: BLE001 - normalize provider errors
+        except Exception as exc:  # noqa: BLE001
             raise GenerationError(f"vision provider call failed: {exc}") from exc
 
         content = completion.choices[0].message.content
@@ -67,11 +118,7 @@ class OpenAIVisionProvider:
 
 
 class MockVisionProvider:
-    """Deterministic stand-in that honors the output contract.
-
-    Produces a schema-shaped payload referencing the user's context, so the
-    full HTTP + validation path is exercised offline.
-    """
+    """Deterministic stand-in that honors the output contract."""
 
     def generate_style_payload(self, image_b64: str, image_mime: str, context: str) -> str:
         payload = {

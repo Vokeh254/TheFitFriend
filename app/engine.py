@@ -21,7 +21,7 @@ from typing import Any, Dict
 from pydantic import ValidationError
 
 from .config import Settings, get_settings
-from .llm import GenerationError, MockVisionProvider, OpenAIVisionProvider, VisionProvider
+from .llm import GeminiNativeProvider, GenerationError, MockVisionProvider, OpenAIVisionProvider, VisionProvider
 from .prompts import FINISHING_FLOURISHES
 from .schemas import StyleResponse
 
@@ -67,9 +67,14 @@ class StylistEngine:
         if mode == "live":
             if not settings.openai_api_key:
                 raise StylistEngineError("ENGINE_MODE=live requires OPENAI_API_KEY")
+            # Route to native Gemini API when base URL points to googleapis.com
+            if settings.openai_base_url and "googleapis.com" in settings.openai_base_url:
+                return GeminiNativeProvider(settings)
             return OpenAIVisionProvider(settings)
         # auto
         if settings.openai_api_key:
+            if settings.openai_base_url and "googleapis.com" in settings.openai_base_url:
+                return GeminiNativeProvider(settings)
             return OpenAIVisionProvider(settings)
         return MockVisionProvider()
 
