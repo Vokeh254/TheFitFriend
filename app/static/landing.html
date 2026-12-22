@@ -892,20 +892,30 @@
   /* Scroll animations */
   .reveal {
     opacity: 0;
-    transform: translateY(28px);
-    transition: opacity .55s ease, transform .55s ease;
+    transform: translateY(36px);
+    transition: opacity .5s cubic-bezier(.22,.61,.36,1), transform .5s cubic-bezier(.22,.61,.36,1);
+    will-change: opacity, transform;
   }
 
-  .reveal.stagger-1 { transition-delay: .08s; }
-  .reveal.stagger-2 { transition-delay: .18s; }
-  .reveal.stagger-3 { transition-delay: .28s; }
+  .reveal.stagger-1 { transition-delay: .07s; }
+  .reveal.stagger-2 { transition-delay: .15s; }
+  .reveal.stagger-3 { transition-delay: .23s; }
   .reveal.stagger-4 { transition-delay: .10s; }
-  .reveal.stagger-5 { transition-delay: .20s; }
-  .reveal.stagger-6 { transition-delay: .30s; }
+  .reveal.stagger-5 { transition-delay: .18s; }
+  .reveal.stagger-6 { transition-delay: .26s; }
 
+  /* Slide in from below */
   .reveal.visible {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  /* Slide out upward when scrolling past */
+  .reveal.exit {
+    opacity: 0;
+    transform: translateY(-28px);
+    transition: opacity .35s cubic-bezier(.55,0,1,.45), transform .35s cubic-bezier(.55,0,1,.45);
+    transition-delay: 0s !important;
   }
 
   /* Nav scroll state */
@@ -1449,20 +1459,30 @@
   // Nav scroll state
   const navEl = document.querySelector("nav");
   function updateNav() {
-    const scrolled = window.scrollY > 20;
-    navEl.classList.toggle("scrolled", scrolled);
+    navEl.classList.toggle("scrolled", window.scrollY > 20);
   }
 
-  // Scroll reveal via IntersectionObserver
+  // Scroll reveal — slides in from below, slides out upward as you scroll past
   const reveals = document.querySelectorAll(".reveal");
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
+        entry.target.classList.remove("exit");
         entry.target.classList.add("visible");
-        observer.unobserve(entry.target);
+      } else {
+        const rect = entry.target.getBoundingClientRect();
+        if (rect.top < 0) {
+          // Element has scrolled above viewport — slide it out upward
+          entry.target.classList.add("exit");
+          entry.target.classList.remove("visible");
+        } else {
+          // Element is below viewport — reset to slide-in state
+          entry.target.classList.remove("exit");
+          entry.target.classList.remove("visible");
+        }
       }
     });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
 
   reveals.forEach(el => observer.observe(el));
 
