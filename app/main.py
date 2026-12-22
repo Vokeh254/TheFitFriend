@@ -203,8 +203,30 @@ async def style_upload(
     if len(raw) > 20 * 1024 * 1024:  # 20 MB cap on photos
         raise HTTPException(status_code=400, detail="image exceeds the 20 MB limit")
 
+    # Resize large images to max 800px — reduces payload and speeds up analysis
+    raw, mime = _resize_image(raw, mime)
+
     encoded = base64.b64encode(raw).decode("ascii")
     return _run_engine(engine, encoded, mime, context.strip())
+
+
+def _resize_image(raw: bytes, mime: str, max_px: int = 800) -> tuple[bytes, str]:
+    """Resize image so longest edge is at most max_px. Returns JPEG bytes."""
+    from PIL import Image as PILImage
+    import io as _io
+    try:
+        img = PILImage.open(_io.BytesIO(raw))
+        img = img.convert("RGB")
+        w, h = img.size
+        if max(w, h) > max_px:
+            scale = max_px / max(w, h)
+            img = img.resize((int(w * scale), int(h * scale)), PILImage.LANCZOS)
+        buf = _io.BytesIO()
+        img.save(buf, format="JPEG", quality=85, optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        # If resize fails just return original
+        return raw, mime
 
 
 def _run_engine(engine: StylistEngine, image_b64: str, mime: str, context: str) -> StyleResponse:
@@ -272,8 +294,13 @@ def _extract_best_frame_b64(video_bytes: bytes, suffix: str = ".mp4") -> str:
 
         rgb = cv2.cvtColor(best_frame, cv2.COLOR_BGR2RGB)
         pil_img = PILImage.fromarray(rgb)
+        # Resize to max 800px for speed
+        w, h = pil_img.size
+        if max(w, h) > 800:
+            scale = 800 / max(w, h)
+            pil_img = pil_img.resize((int(w * scale), int(h * scale)), PILImage.LANCZOS)
         buf = io.BytesIO()
-        pil_img.save(buf, format="JPEG", quality=90)
+        pil_img.save(buf, format="JPEG", quality=85, optimize=True)
         return base64.b64encode(buf.getvalue()).decode("ascii")
 
     finally:
