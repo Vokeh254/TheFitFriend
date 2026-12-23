@@ -2,6 +2,17 @@
 
 An AI outfit analyser. Upload a photo or video of what you are wearing, describe where you are headed, and get a plain-English read on your look, two or three quick fixes, and an occasion match score — all in under 5 seconds.
 
+## Screenshots
+
+**Landing page — What works for every occasion**
+![What works section](docs/screenshots/landing.png)
+
+**Why TheFitFriend — feature overview**
+![Why us section](docs/screenshots/whyus.png)
+
+**Outfit analyser — live model with weather context**
+![Analyser page](docs/screenshots/analyser.png)
+
 ## Getting started
 
 ```bash
