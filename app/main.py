@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import tempfile
 import os
 import time
@@ -99,56 +100,60 @@ def health() -> dict:
 @app.get("/v1/weather", response_model=WeatherResponse, tags=["context"])
 async def weather(city: str) -> WeatherResponse:
     """Fetch current and forecast weather for a city to auto-fill the outfit context."""
-    import httpx
+    import urllib.request as _urllib
+    import urllib.parse as _urlparse
 
     city = city.strip()
     if not city:
         raise HTTPException(status_code=400, detail="city must not be blank")
 
+    def _fetch(url: str) -> dict:
+        req = _urllib.Request(url, headers={"User-Agent": "TheFitFriend/1.0"})
+        with _urllib.urlopen(req, timeout=10) as r:
+            return json.loads(r.read())
+
     try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            # Geocoding
-            geo = await client.get(
-                "https://geocoding-api.open-meteo.com/v1/search",
-                params={"name": city, "count": 1, "language": "en", "format": "json"},
-            )
-            geo.raise_for_status()
-            results = geo.json().get("results") or []
-            if not results:
-                raise HTTPException(status_code=404, detail=f"City not found: {city}")
+        # Geocoding
+        geo_url = (
+            "https://geocoding-api.open-meteo.com/v1/search?"
+            + _urlparse.urlencode({"name": city, "count": 1, "language": "en", "format": "json"})
+        )
+        geo_data = _fetch(geo_url)
+        results = geo_data.get("results") or []
+        if not results:
+            raise HTTPException(status_code=404, detail=f"City not found: {city}")
 
-            loc = results[0]
-            lat, lon = loc["latitude"], loc["longitude"]
-            city_name = loc.get("name", city)
+        loc = results[0]
+        lat, lon = loc["latitude"], loc["longitude"]
+        city_name = loc.get("name", city)
 
-            # Current + 12h hourly forecast
-            wx = await client.get(
-                "https://api.open-meteo.com/v1/forecast",
-                params={
-                    "latitude": lat,
-                    "longitude": lon,
-                    "current": "temperature_2m,weather_code",
-                    "hourly": "temperature_2m,weather_code",
-                    "forecast_hours": 12,
-                    "temperature_unit": "celsius",
-                    "timezone": "auto",
-                },
-            )
-            wx.raise_for_status()
-            data = wx.json()
+        # Current + 12h hourly forecast
+        wx_url = (
+            "https://api.open-meteo.com/v1/forecast?"
+            + _urlparse.urlencode({
+                "latitude": lat,
+                "longitude": lon,
+                "current": "temperature_2m,weather_code",
+                "hourly": "temperature_2m,weather_code",
+                "forecast_hours": 12,
+                "temperature_unit": "celsius",
+                "timezone": "auto",
+            })
+        )
+        wx_data = _fetch(wx_url)
 
     except HTTPException:
         raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="Could not fetch weather. Try entering it manually.")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Weather fetch failed: {exc}")
 
-    current = data.get("current", {})
-    temp_c  = round(current.get("temperature_2m", 0), 1)
+    current = wx_data.get("current", {})
+    temp_c  = round(float(current.get("temperature_2m", 0)), 1)
     code    = int(current.get("weather_code") or current.get("weathercode") or 0)
     desc    = _weather_code_to_description(code)
 
-    # Build hourly forecast for next 12 hours
-    hourly  = data.get("hourly", {})
+    # Build hourly forecast
+    hourly  = wx_data.get("hourly", {})
     times   = hourly.get("time", [])
     temps   = hourly.get("temperature_2m", [])
     codes   = hourly.get("weather_code", [])
@@ -157,10 +162,10 @@ async def weather(city: str) -> WeatherResponse:
     for i, (t, ht, hc) in enumerate(zip(times, temps, codes)):
         if i >= 12:
             break
-        hour_label = t[11:16] if len(t) >= 16 else t  # "HH:MM"
+        hour_label = t[11:16] if len(t) >= 16 else t
         forecast.append({
             "time": hour_label,
-            "temp_c": round(ht, 1),
+            "temp_c": round(float(ht), 1),
             "description": _weather_code_to_description(int(hc or 0)),
         })
 
