@@ -65,6 +65,11 @@ _STATIC_DIR = Path(__file__).parent / "static"
 
 
 @app.get("/", include_in_schema=False, tags=["ui"])
+def root() -> FileResponse:
+    return FileResponse(_STATIC_DIR / "landing.html")
+
+
+@app.get("/analyse", include_in_schema=False, tags=["ui"])
 def ui() -> FileResponse:
     return FileResponse(_STATIC_DIR / "index.html")
 
