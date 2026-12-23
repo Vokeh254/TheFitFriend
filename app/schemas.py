@@ -55,6 +55,11 @@ class VibeMeter(BaseModel):
     confidence_rating: str = Field(..., description="One short plain sentence about how they should feel.")
 
 
+class Combination(BaseModel):
+    piece: str = Field(..., description="The specific garment already visible in the photo, e.g. 'your black trousers'.")
+    suggestion: str = Field(..., description="What else it pairs well with, in one plain sentence.")
+
+
 class StyleResponse(BaseModel):
     hype_check: str = Field(..., description="Short warm paragraph naming two real things that look good.")
     micro_adjustments: List[MicroAdjustment] = Field(
@@ -69,6 +74,10 @@ class StyleResponse(BaseModel):
         ge=1,
         le=10,
         description="How well the outfit fits the occasion, 1 (poor match) to 10 (perfect).",
+    )
+    combinations: Optional[List[Combination]] = Field(
+        default=None,
+        description="2 to 3 pairing suggestions using garments already visible in the photo.",
     )
 
 

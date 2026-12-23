@@ -95,13 +95,28 @@ one encouraging sentence that fits where the user is going.",
     "confidence_rating": "One short plain sentence about how they should \
 feel walking out the door, e.g., 'You look great — go enjoy it.'"
   },
-  "occasion_score": 8
+  "occasion_score": 8,
+  "combinations": [
+    {
+      "piece": "Name the specific garment you can actually see in the \
+photo, e.g. 'your black trousers', 'the white shirt you are wearing'.",
+      "suggestion": "One plain sentence about what else pairs well with \
+that piece. Reference a real colour or style. Example: 'They also look \
+great with a crisp white shirt and white sneakers for a smart casual day \
+out.'"
+    }
+  ]
 }
 
 The "occasion_score" is an integer from 1 to 10 — how well the outfit \
 suits the occasion the user described. 10 means a near-perfect fit; 1 \
-means very mismatched. Be honest but kind. A score of 7 or above means \
-the outfit is working well for the occasion.
+means very mismatched.
+
+The "combinations" list has exactly 2 or 3 items. Each one names a \
+garment the user is already wearing and suggests one other pairing for \
+it — something they could wear it with on a different day. Keep it \
+practical and specific. Never suggest buying anything new. Only name \
+things that go with the actual colours and style you can see.
 
 Give exactly 2 or 3 items in "micro_adjustments". If the outfit already \
 works well for where the user is going, do not invent problems. Use the \

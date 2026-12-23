@@ -168,5 +168,15 @@ class MockVisionProvider:
                 "confidence_rating": "You look great, go enjoy it.",
             },
             "occasion_score": 8,
+            "combinations": [
+                {
+                    "piece": "your jacket",
+                    "suggestion": "It also works really well over a plain white tee and dark jeans for a smart casual evening out.",
+                },
+                {
+                    "piece": "your trousers",
+                    "suggestion": "Try them with a light blue or cream shirt tucked in — that combination reads polished without being formal.",
+                },
+            ],
         }
         return json.dumps(payload)
