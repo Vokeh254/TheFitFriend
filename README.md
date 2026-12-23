@@ -1,5 +1,7 @@
 # TheFitFriend
 
+**Live:** https://thefitfriend.onrender.com
+
 An AI outfit analyser. Upload a photo or video of what you are wearing, describe where you are headed, and get a plain-English read on your look, two or three quick fixes, and an occasion match score — all in under 5 seconds.
 
 ## Screenshots

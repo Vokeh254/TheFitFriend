@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TheFitFriend: Analyse My Outfit</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
@@ -422,6 +423,122 @@
   .footer-group { display: flex; align-items: center; gap: 10px; color: var(--text-dim); font-size: 12px; }
   .footer-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
   @media (max-width: 700px) { footer { padding: 24px 20px; } }
+
+  /* City input modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open { display: flex; animation: modalIn .2s ease both; }
+
+  @keyframes modalIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .modal {
+    background: var(--surface-1);
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-lg);
+    padding: 28px 28px 24px;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.4);
+    animation: modalSlide .22s cubic-bezier(.22,.61,.36,1) both;
+  }
+
+  @keyframes modalSlide {
+    from { opacity: 0; transform: translateY(16px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .modal-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  .modal-input {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-mid);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 11px 14px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .modal-input:focus { border-color: var(--border-hi); }
+  .modal-input::placeholder { color: var(--text-dim); }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .modal-cancel {
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border-mid);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+
+  .modal-cancel:hover { color: var(--text); border-color: var(--border-hi); }
+
+  .modal-confirm {
+    padding: 9px 22px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .modal-confirm:hover { opacity: .86; }
+  .modal-confirm:disabled { opacity: .4; cursor: default; }
+
+  .modal-spinner {
+    width: 13px; height: 13px;
+    border: 2px solid var(--spinner-border);
+    border-top-color: var(--spinner-top);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: none;
+  }
 </style>
 </head>
 <body>
@@ -615,6 +732,22 @@
     </div>
   </footer>
 
+  <!-- Weather city modal -->
+  <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-title" id="modalTitle">Add weather context</div>
+      <div class="modal-sub">Enter your city and we will fetch the current conditions and add them to your context.</div>
+      <input class="modal-input" id="cityInput" type="text" placeholder="e.g. Nairobi, London, New York" autocomplete="off" />
+      <div class="modal-actions">
+        <button class="modal-cancel" id="modalCancel" type="button">Cancel</button>
+        <button class="modal-confirm" id="modalConfirm" type="button">
+          <span class="modal-spinner" id="modalSpinner"></span>
+          <span id="modalBtnLabel">Get weather</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
 <script>
   /* ── Elements ─────────────────────────────────────────────────── */
   const fileInput     = document.getElementById("fileInput");
@@ -688,12 +821,46 @@
     clearError();
   });
 
-  /* ── Weather auto-fill ────────────────────────────────────────── */
-  weatherBtn.addEventListener("click", async () => {
-    const city = prompt("Enter your city name:");
-    if (!city) return;
-    weatherBtn.disabled = true;
-    weatherBtn.querySelector("svg").classList.add("weather-loading");
+  /* ── Weather modal ────────────────────────────────────────────── */
+  const cityModal   = document.getElementById("cityModal");
+  const cityInput   = document.getElementById("cityInput");
+  const modalCancel = document.getElementById("modalCancel");
+  const modalConfirm= document.getElementById("modalConfirm");
+  const modalSpinner= document.getElementById("modalSpinner");
+  const modalBtnLabel = document.getElementById("modalBtnLabel");
+
+  function openCityModal() {
+    cityInput.value = "";
+    cityModal.classList.add("open");
+    setTimeout(() => cityInput.focus(), 100);
+  }
+
+  function closeCityModal() {
+    cityModal.classList.remove("open");
+  }
+
+  weatherBtn.addEventListener("click", openCityModal);
+  modalCancel.addEventListener("click", closeCityModal);
+
+  // Close on backdrop click
+  cityModal.addEventListener("click", e => { if (e.target === cityModal) closeCityModal(); });
+
+  // Close on Escape
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && cityModal.classList.contains("open")) closeCityModal();
+  });
+
+  // Submit on Enter
+  cityInput.addEventListener("keydown", e => { if (e.key === "Enter") modalConfirm.click(); });
+
+  modalConfirm.addEventListener("click", async () => {
+    const city = cityInput.value.trim();
+    if (!city) { cityInput.focus(); return; }
+
+    modalConfirm.disabled = true;
+    modalSpinner.style.display = "block";
+    modalBtnLabel.textContent = "Fetching";
+
     try {
       const r = await fetch(`/v1/weather?city=${encodeURIComponent(city)}`);
       const d = await r.json();
@@ -702,11 +869,14 @@
       contextInput.value = existing
         ? `${existing}. Weather: ${d.summary}`
         : d.summary;
+      closeCityModal();
     } catch (err) {
       showError(err.message);
+      closeCityModal();
     } finally {
-      weatherBtn.disabled = false;
-      weatherBtn.querySelector("svg").classList.remove("weather-loading");
+      modalConfirm.disabled = false;
+      modalSpinner.style.display = "none";
+      modalBtnLabel.textContent = "Get weather";
     }
   });
 
