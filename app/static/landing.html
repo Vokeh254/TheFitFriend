@@ -166,7 +166,22 @@
 
   @media (max-width: 700px) {
     .nav-links { display: none; }
-    nav { padding: 0 20px; }
+    nav { padding: 0 16px; }
+    .toggle-label { display: none; }
+    .theme-btn { padding: 4px 9px; font-size: 11px; }
+    .btn-nav { display: none; }
+    .nav-right { gap: 6px; }
+  }
+
+  /* Shorten theme button labels on very small screens */
+  @media (max-width: 400px) {
+    .theme-btn[data-theme-btn="bright"] { font-size: 0; }
+    .theme-btn[data-theme-btn="bright"]::after { content: "B"; font-size: 11px; }
+    .theme-btn[data-theme-btn="light"] { font-size: 0; }
+    .theme-btn[data-theme-btn="light"]::after { content: "L"; font-size: 11px; }
+    .theme-btn[data-theme-btn="dark"] { font-size: 0; }
+    .theme-btn[data-theme-btn="dark"]::after { content: "D"; font-size: 11px; }
+    .theme-btn { padding: 4px 8px; }
   }
 
   /* Hero slideshow */
@@ -416,13 +431,15 @@
       min-height: auto;
     }
     .hero-left {
-      padding: 60px 24px 40px;
+      padding: 48px 20px 36px;
       order: 1;
     }
     .hero-right {
-      height: 460px;
+      height: 380px;
       order: 0;
     }
+    .hero-title { font-size: clamp(36px, 9vw, 56px); }
+    .hero-stat-row { gap: 20px; flex-wrap: wrap; }
   }
 
   /* Section shell */

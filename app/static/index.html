@@ -141,7 +141,24 @@
   }
   .nav-back:hover { border-color: var(--text); color: var(--text); }
 
-  @media (max-width: 700px) { .nav-links { display: none; } nav { padding: 0 20px; } }
+  @media (max-width: 700px) {
+    .nav-links { display: none; }
+    nav { padding: 0 16px; }
+    .toggle-label { display: none; }
+    .theme-btn { padding: 4px 9px; font-size: 11px; }
+    .nav-back { display: none; }
+    .nav-right { gap: 6px; }
+  }
+
+  @media (max-width: 400px) {
+    .theme-btn[data-theme-btn="bright"] { font-size: 0; }
+    .theme-btn[data-theme-btn="bright"]::after { content: "B"; font-size: 11px; }
+    .theme-btn[data-theme-btn="light"] { font-size: 0; }
+    .theme-btn[data-theme-btn="light"]::after { content: "L"; font-size: 11px; }
+    .theme-btn[data-theme-btn="dark"] { font-size: 0; }
+    .theme-btn[data-theme-btn="dark"]::after { content: "D"; font-size: 11px; }
+    .theme-btn { padding: 4px 8px; }
+  }
 
   /* Page layout */
   .page-wrap {
