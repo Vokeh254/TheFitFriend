@@ -98,16 +98,16 @@ def health() -> dict:
 
 @app.get("/v1/weather", response_model=WeatherResponse, tags=["context"])
 async def weather(city: str) -> WeatherResponse:
-    """Fetch current weather for a city to auto-fill the outfit context."""
+    """Fetch current and forecast weather for a city to auto-fill the outfit context."""
     import httpx
 
     city = city.strip()
     if not city:
         raise HTTPException(status_code=400, detail="city must not be blank")
 
-    # Open-Meteo geocoding (no API key required)
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            # Geocoding
             geo = await client.get(
                 "https://geocoding-api.open-meteo.com/v1/search",
                 params={"name": city, "count": 1, "language": "en", "format": "json"},
@@ -121,29 +121,57 @@ async def weather(city: str) -> WeatherResponse:
             lat, lon = loc["latitude"], loc["longitude"]
             city_name = loc.get("name", city)
 
+            # Current + 12h hourly forecast
             wx = await client.get(
                 "https://api.open-meteo.com/v1/forecast",
                 params={
                     "latitude": lat,
                     "longitude": lon,
-                    "current": "temperature_2m,weathercode",
+                    "current": "temperature_2m,weather_code",
+                    "hourly": "temperature_2m,weather_code",
+                    "forecast_hours": 12,
                     "temperature_unit": "celsius",
                     "timezone": "auto",
                 },
             )
             wx.raise_for_status()
-            current = wx.json().get("current", {})
-            temp_c = round(current.get("temperature_2m", 0), 1)
-            code   = int(current.get("weathercode", 0))
+            data = wx.json()
 
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(status_code=502, detail="Could not fetch weather. Try entering it manually.")
 
-    desc = _weather_code_to_description(code)
+    current = data.get("current", {})
+    temp_c  = round(current.get("temperature_2m", 0), 1)
+    code    = int(current.get("weather_code") or current.get("weathercode") or 0)
+    desc    = _weather_code_to_description(code)
+
+    # Build hourly forecast for next 12 hours
+    hourly  = data.get("hourly", {})
+    times   = hourly.get("time", [])
+    temps   = hourly.get("temperature_2m", [])
+    codes   = hourly.get("weather_code", [])
+
+    forecast = []
+    for i, (t, ht, hc) in enumerate(zip(times, temps, codes)):
+        if i >= 12:
+            break
+        hour_label = t[11:16] if len(t) >= 16 else t  # "HH:MM"
+        forecast.append({
+            "time": hour_label,
+            "temp_c": round(ht, 1),
+            "description": _weather_code_to_description(int(hc or 0)),
+        })
+
     summary = f"{city_name}: {desc}, {temp_c}\u00b0C"
-    return WeatherResponse(city=city_name, description=desc, temp_c=temp_c, summary=summary)
+    return WeatherResponse(
+        city=city_name,
+        description=desc,
+        temp_c=temp_c,
+        summary=summary,
+        forecast=forecast,
+    )
 
 
 def _weather_code_to_description(code: int) -> str:

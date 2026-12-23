@@ -90,3 +90,4 @@ class WeatherResponse(BaseModel):
     description: str
     temp_c: float
     summary: str
+    forecast: list = Field(default_factory=list, description="Next 12 hours of forecast")

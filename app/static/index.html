@@ -604,6 +604,20 @@
     animation: spin .7s linear infinite;
     display: none;
   }
+
+  /* Forecast pills inside modal */
+  .forecast-pill {
+    flex-shrink: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    text-align: center;
+    min-width: 60px;
+  }
+  .forecast-time { font-size: 11px; color: var(--text-dim); margin-bottom: 2px; }
+  .forecast-temp { font-size: 13px; font-weight: 700; color: var(--text); }
+  .forecast-desc { font-size: 10px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -804,8 +818,12 @@
   <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <div class="modal-title" id="modalTitle">Add weather context</div>
-      <div class="modal-sub">Enter your city and we will fetch the current conditions and add them to your context.</div>
+      <div class="modal-sub">Enter your city and we will fetch the current conditions and the next 12 hours.</div>
       <input class="modal-input" id="cityInput" type="text" placeholder="e.g. Nairobi, London, New York" autocomplete="off" />
+      <div id="weatherResult" style="display:none; margin-top:14px;">
+        <div id="weatherCurrent" style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:8px;"></div>
+        <div id="weatherForecast" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:4px;"></div>
+      </div>
       <div class="modal-actions">
         <button class="modal-cancel" id="modalCancel" type="button">Cancel</button>
         <button class="modal-confirm" id="modalConfirm" type="button">
@@ -890,38 +908,52 @@
   });
 
   /* ── Weather modal ────────────────────────────────────────────── */
-  const cityModal   = document.getElementById("cityModal");
-  const cityInput   = document.getElementById("cityInput");
-  const modalCancel = document.getElementById("modalCancel");
-  const modalConfirm= document.getElementById("modalConfirm");
-  const modalSpinner= document.getElementById("modalSpinner");
-  const modalBtnLabel = document.getElementById("modalBtnLabel");
+  const cityModal      = document.getElementById("cityModal");
+  const cityInput      = document.getElementById("cityInput");
+  const modalCancel    = document.getElementById("modalCancel");
+  const modalConfirm   = document.getElementById("modalConfirm");
+  const modalSpinner   = document.getElementById("modalSpinner");
+  const modalBtnLabel  = document.getElementById("modalBtnLabel");
+  const weatherResult  = document.getElementById("weatherResult");
+  const weatherCurrent = document.getElementById("weatherCurrent");
+  const weatherForecast= document.getElementById("weatherForecast");
+
+  let fetchedWeatherSummary = null;
 
   function openCityModal() {
     cityInput.value = "";
+    weatherResult.style.display = "none";
+    fetchedWeatherSummary = null;
+    modalBtnLabel.textContent = "Get weather";
+    modalConfirm.disabled = false;
     cityModal.classList.add("open");
     setTimeout(() => cityInput.focus(), 100);
   }
 
   function closeCityModal() {
     cityModal.classList.remove("open");
+    fetchedWeatherSummary = null;
   }
 
   weatherBtn.addEventListener("click", openCityModal);
   modalCancel.addEventListener("click", closeCityModal);
-
-  // Close on backdrop click
   cityModal.addEventListener("click", e => { if (e.target === cityModal) closeCityModal(); });
-
-  // Close on Escape
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && cityModal.classList.contains("open")) closeCityModal();
   });
-
-  // Submit on Enter
   cityInput.addEventListener("keydown", e => { if (e.key === "Enter") modalConfirm.click(); });
 
   modalConfirm.addEventListener("click", async () => {
+    // Second click after fetch — add to context and close
+    if (fetchedWeatherSummary) {
+      const existing = contextInput.value.trim();
+      contextInput.value = existing
+        ? `${existing}. Weather: ${fetchedWeatherSummary}`
+        : fetchedWeatherSummary;
+      closeCityModal();
+      return;
+    }
+
     const city = cityInput.value.trim();
     if (!city) { cityInput.focus(); return; }
 
@@ -933,15 +965,34 @@
       const r = await fetch(`/v1/weather?city=${encodeURIComponent(city)}`);
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Could not fetch weather");
-      const existing = contextInput.value.trim();
-      contextInput.value = existing
-        ? `${existing}. Weather: ${d.summary}`
-        : d.summary;
-      closeCityModal();
+
+      fetchedWeatherSummary = d.summary;
+
+      // Show current
+      weatherCurrent.textContent = `${d.city}: ${d.description}, ${d.temp_c}°C`;
+
+      // Show forecast pills (every 2nd hour)
+      weatherForecast.innerHTML = "";
+      (d.forecast || []).forEach((f, i) => {
+        if (i % 2 !== 0) return;
+        const pill = document.createElement("div");
+        pill.className = "forecast-pill";
+        pill.innerHTML = `
+          <div class="forecast-time">${f.time}</div>
+          <div class="forecast-temp">${f.temp_c}°</div>
+          <div class="forecast-desc">${f.description}</div>
+        `;
+        weatherForecast.appendChild(pill);
+      });
+
+      weatherResult.style.display = "block";
+      modalBtnLabel.textContent = "Add to context";
+      modalConfirm.disabled = false;
+      modalSpinner.style.display = "none";
+
     } catch (err) {
       showError(err.message);
       closeCityModal();
-    } finally {
       modalConfirm.disabled = false;
       modalSpinner.style.display = "none";
       modalBtnLabel.textContent = "Get weather";
